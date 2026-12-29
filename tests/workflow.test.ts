@@ -109,6 +109,19 @@ afterEach(() => {
   db.close();
 });
 
+it("reports the Worker unavailable when restaurant settings are missing", async () => {
+  const client = browser();
+  expect(await client("/health")).toEqual({
+    status: 200,
+    data: { status: "ok", environment: "development" },
+  });
+  db.exec("DELETE FROM restaurant_settings WHERE id=1");
+  expect(await client("/health")).toEqual({
+    status: 503,
+    data: { status: "unavailable" },
+  });
+});
+
 it("creates staff sessions only for Firebase UIDs linked to active staff", async () => {
   const client = browser("test-key");
   const credentials = { email: "staff@example.com", password };

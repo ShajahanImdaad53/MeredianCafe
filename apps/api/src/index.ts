@@ -73,7 +73,13 @@ app.onError((error, c) => {
   return c.json({ error: "The request could not be processed." }, 500);
 });
 app.get("/api/health", async (c) => {
-  await sql(c, "SELECT id FROM restaurant_settings WHERE id=1").first();
+  try {
+    const settings = await sql(c, "SELECT id FROM restaurant_settings WHERE id=1").first();
+    if (!settings) return c.json({ status: "unavailable" }, 503);
+  } catch (error) {
+    console.error("Database health check failed", error);
+    return c.json({ status: "unavailable" }, 503);
+  }
   return c.json({ status: "ok", environment: c.env.APP_ENV });
 });
 const credentials = z.object({

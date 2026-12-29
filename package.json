@@ -10,6 +10,7 @@
     "dev:api": "node scripts/dev-api.mjs",
     "dev:web": "vite --host localhost",
     "build": "vite build",
+    "build:netlify": "npm run build -- --configLoader runner && node scripts/netlify-routes.mjs",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run",

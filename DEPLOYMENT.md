@@ -1,6 +1,16 @@
 
 # Cloudflare deployment
 
+## Netlify frontend with Cloudflare Worker and D1
+
+1. In Netlify, import this GitHub repository and choose `main`. Keep the base directory at the repository root. The included `netlify.toml` builds with `npm run build:netlify` and publishes `apps/web/dist`.
+2. Choose your production site hostname, for example `https://your-site.netlify.app`. Set the production Worker's `PUBLIC_BASE_URL` to that exact HTTPS origin. The Worker uses it for QR links and to check the origin of browser updates.
+3. Follow the Cloudflare steps below to create the production D1 database, apply migrations, configure the Worker secrets, and deploy the Worker. Give the Worker a separate HTTPS endpoint. For a `workers.dev` endpoint, enable `workers_dev` for that Worker environment in `wrangler.jsonc` before deploying.
+4. In Netlify, set the build environment variable `MEREDIAN_WORKER_URL` to the Worker origin, for example `https://your-worker.your-account.workers.dev`. Use the origin alone, without an `/api` suffix. Deploy the site after the Worker is healthy. Netlify proxies `/api/*` to the Worker so customer and staff session cookies stay on the site hostname. Use the configured production hostname for staff sign-in and checkout.
+5. On the production Netlify hostname, check `/api/health`, `/menu`, and `/staff/login`. Sign in with a provisioned staff account, verify product availability updates in a second browser session, then place a test order against staging before accepting live orders.
+
+Cloudflare holds `SESSION_SECRET` and the optional `FIREBASE_WEB_API_KEY`. The Netlify build only needs the public Worker URL. See [Netlify rewrites and proxies](https://docs.netlify.com/manage/routing/redirects/rewrites-proxies/).
+
 Create a Cloudflare account and authenticate with `npx.cmd wrangler login`. Confirm your account plan and expected D1, Worker and optional R2 usage before provisioning. Use separate staging and production databases. These instructions require an authorized account and a reachable domain before public testing.
 
 1. Create both D1 databases using `npx.cmd wrangler d1 create meredian-staging` and `npx.cmd wrangler d1 create meredian-production`. Replace the corresponding placeholder UUIDs in `wrangler.jsonc`.

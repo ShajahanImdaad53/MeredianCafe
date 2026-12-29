@@ -295,6 +295,65 @@ footer nav {
   gap: 0.55rem;
   margin: 0 0 1.3rem;
 }
+.menu-catalog-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 0.9rem 1.5rem;
+  border-radius: 1.15rem;
+  background: #2b201a;
+  color: #fff7e9;
+  padding: clamp(1rem, 4vw, 2.5rem);
+  margin-bottom: 1.2rem;
+}
+.menu-catalog-header h1 {
+  color: inherit;
+  margin: 0;
+}
+.menu-catalog-header p {
+  margin: 0.5rem 0 0;
+}
+.menu-category-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: clamp(0.65rem, 2vw, 1.2rem);
+}
+.menu-category {
+  display: block;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--panel);
+  color: var(--text);
+}
+.menu-category:hover {
+  text-decoration: none;
+  border-color: #f59e0b;
+}
+.menu-category-photo {
+  aspect-ratio: 4 / 3;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse at 50% 20%, #6a442d, #35261e);
+  color: #ffbf61;
+}
+.menu-category-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.menu-category > span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  padding: 0.7rem;
+  font-weight: 750;
+}
+.menu-category > span svg {
+  flex-shrink: 0;
+}
 .chips a,
 .staff-bar nav a,
 .admin-layout aside a {

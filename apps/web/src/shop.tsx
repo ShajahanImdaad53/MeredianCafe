@@ -301,15 +301,20 @@ function TableJoin({ online }: { online: boolean }) {
 }
 function MenuPage({ shop, offers = false }: { shop: Shop; offers?: boolean }) {
   const { category } = useParams();
+  const [params] = useSearchParams();
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState("featured");
   const [available, setAvailable] = useState(false);
   const [limit, setLimit] = useState("");
+  const popular = !category && !offers && params.get("view") === "popular";
+  const browseCategories =
+    !category && !offers && !params.has("view") && !params.has("table");
   const products = (shop.menu?.products || [])
     .map((p) => translated(p, shop.lang))
     .filter(
       (p) =>
         (!category || p.category_id === category) &&
+        (!popular || p.bestseller) &&
         (!offers ||
           p.sale_price !== null ||
           ["combo-meals", "special-offers"].includes(p.category_id)) &&
@@ -328,20 +333,77 @@ function MenuPage({ shop, offers = false }: { shop: Shop; offers?: boolean }) {
       (a, b) => (b.sale_price ?? b.price) - (a.sale_price ?? a.price),
     );
   if (sort === "fast") products.sort((a, b) => a.minutes - b.minutes);
+  if (browseCategories) {
+    return (
+      <section className="shell section menu-catalog">
+        <div className="menu-catalog-header">
+          <div>
+            <h1>{shop.copy.menu}</h1>
+            <p>Choose a category to see dishes and prices.</p>
+          </div>
+          <Link className="button" to="/menu?view=all">
+            View all items <ArrowRight size={18} />
+          </Link>
+        </div>
+        <TableJoin online={shop.online} />
+        <nav className="chips" aria-label="Menu collections">
+          <Link to="/menu?view=popular">Popular</Link>
+          <Link to="/offers">Offers and combos</Link>
+        </nav>
+        <ErrorText message={shop.loadError} />
+        {shop.menu ? (
+          <nav className="menu-category-grid" aria-label="Menu categories">
+            {shop.menu.categories.map((cat) => {
+              const photo = shop.menu?.products.find(
+                (item) => item.category_id === cat.id && item.image,
+              )?.image;
+              return (
+                <Link
+                  className="menu-category"
+                  to={"/menu/" + cat.id}
+                  key={cat.id}
+                >
+                  <div className="menu-category-photo">
+                    {photo ? (
+                      <img src={photo} alt="" loading="lazy" />
+                    ) : (
+                      <Utensils aria-hidden="true" size={30} />
+                    )}
+                  </div>
+                  <span>
+                    {cat.name}
+                    <ArrowRight aria-hidden="true" size={17} />
+                  </span>
+                </Link>
+              );
+            })}
+          </nav>
+        ) : (
+          !shop.loadError && <Loading />
+        )}
+      </section>
+    );
+  }
   return (
     <section className="shell section">
       <h1>
-        {offers
-          ? "Offers and combos"
-          : shop.menu?.categories.find((c) => c.id === category)?.name ||
-            shop.copy.menu}
+        {popular
+          ? "Popular dishes"
+          : offers
+            ? "Offers and combos"
+            : shop.menu?.categories.find((c) => c.id === category)?.name ||
+              shop.copy.menu}
       </h1>
       <TableJoin online={shop.online} />
       <ErrorText message={shop.loadError} />
       {shop.menu ? (
         <>
           <div className="chips">
-            <Link className={!category ? "selected" : ""} to="/menu">
+            <Link to="/menu">Categories</Link>
+            <Link
+              className={!category && !popular && !offers ? "selected" : ""}
+              to="/menu?view=all"
+            >
               All dishes
             </Link>
             {shop.menu.categories.map((cat) => (
