@@ -1,0 +1,1021 @@
+import { OnlinePayment } from "./online-payment";
+
+import {
+  useMemo,
+  useState,
+  type Dispatch,
+  type FormEvent,
+  type SetStateAction,
+} from "react";
+import {
+  Link,
+  Route,
+  Routes,
+  useNavigate,
+  useParams,
+  useSearchParams,
+} from "react-router-dom";
+import {
+  ArrowRight,
+  Clock3,
+  Flame,
+  Search,
+  ShoppingBag,
+  Utensils,
+} from "lucide-react";
+import { motion } from "framer-motion";
+import {
+  api,
+  currency,
+  date,
+  saved,
+  stages,
+  title,
+  translated,
+  useData,
+  type CartLine,
+  type Guest,
+  type Menu,
+  type Order,
+  type Product,
+} from "./data";
+export type Shop = {
+  menu: Menu | null;
+  loadError: string;
+  cart: CartLine[];
+  setCart: Dispatch<SetStateAction<CartLine[]>>;
+  lang: string;
+  copy: Record<string, string>;
+  online: boolean;
+};
+export function ErrorText({ message }: { message: string }) {
+  return message ? (
+    <p className="error" role="alert">
+      {message}
+    </p>
+  ) : null;
+}
+export function Loading() {
+  return <div className="skeleton" role="status" aria-label="Loading" />;
+}
+function Tile({ item }: { item: Product }) {
+  return (
+    <Link to={"/product/" + item.id} className="food-card">
+      {item.image ? (
+        <img src={item.image} alt="" loading="lazy" />
+      ) : (
+        <div className="food-placeholder">
+          <Utensils size={35} />
+        </div>
+      )}
+      <div className="food-info">
+        <div className="meta">
+          <span>
+            <Clock3 size={14} /> {item.minutes} min
+          </span>
+          {!item.in_stock ? (
+            <span>Unavailable</span>
+          ) : item.bestseller ? (
+            <span>
+              <Flame size={14} /> Bestseller
+            </span>
+          ) : null}
+        </div>
+        <h3>{item.name}</h3>
+        <p>{item.description}</p>
+        <div className="card-end">
+          <strong>{currency(item.sale_price ?? item.price)}</strong>
+          <span className="card-arrow">
+            <ArrowRight size={18} />
+          </span>
+        </div>
+      </div>
+    </Link>
+  );
+}
+function Grid({ items }: { items: Product[] }) {
+  return items.length ? (
+    <div className="food-grid">
+      {items.map((item) => (
+        <Tile key={item.id} item={item} />
+      ))}
+    </div>
+  ) : (
+    <p className="empty">No matching dishes.</p>
+  );
+}
+function restaurantDetails(menu: Menu | null) {
+  let details: Record<string, string> = {};
+  try {
+    details = JSON.parse(menu?.settings.details || "{}");
+  } catch {
+    /* Invalid settings fall back to the placeholder. */
+  }
+  return details;
+}
+function Home({ shop }: { shop: Shop }) {
+  const source = shop.menu;
+  const details = restaurantDetails(source);
+  return (
+    <>
+      <section className="hero">
+        <div className="shell hero-grid">
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="hero-copy"
+          >
+            <h1>
+              Fresh food.
+              <br />
+              <em>Great taste.</em>
+            </h1>
+            <p>
+              Better experience. Browse the menu, make it yours, and order for
+              your table or takeaway.
+            </p>
+            <Link className="button" to="/menu">
+              {shop.copy.order} <ArrowRight size={20} />
+            </Link>
+          </motion.div>
+          <div
+            className="hero-photo"
+            aria-label="Golden crispy chicken burger with fries"
+            role="img"
+          />
+        </div>
+      </section>
+      <section className="shell section">
+        <div className="section-head">
+          <h2>Find your favourite</h2>
+          <Link to="/menu">
+            Full menu <ArrowRight size={17} />
+          </Link>
+        </div>
+        <div className="chips">
+          {source?.categories.slice(0, 8).map((cat) => (
+            <Link to={"/menu/" + cat.id} key={cat.id}>
+              {cat.name}
+            </Link>
+          ))}
+        </div>
+        <h2>Popular picks</h2>
+        <ErrorText message={shop.loadError} />
+        {source ? (
+          <Grid
+            items={source.products
+              .filter((x) => x.bestseller)
+              .sort(
+                (a, b) =>
+                  Number(b.id === "crispy-chicken-burger") -
+                  Number(a.id === "crispy-chicken-burger"),
+              )
+              .slice(0, 4)
+              .map((p) => translated(p, shop.lang))}
+          />
+        ) : (
+          !shop.loadError && <Loading />
+        )}
+        {source?.reviews.length ? (
+          <>
+            <h2>Customer reviews</h2>
+            <div className="summary-grid">
+              {source.reviews.map((r, i) => (
+                <article key={i} className="panel">
+                  <strong>
+                    {r.stars} / 5 {r.sample ? "· Sample review" : ""}
+                  </strong>
+                  <p>{r.comment}</p>
+                </article>
+              ))}
+            </div>
+          </>
+        ) : null}
+        <div className="promo">
+          <div>
+            <h2>Combos and offers</h2>
+            <p>Discover meal deals from the kitchen.</p>
+          </div>
+          <Link className="button" to="/offers">
+            See offers <ArrowRight size={18} />
+          </Link>
+        </div>
+        <div className="section summary-grid">
+          <article className="panel">
+            <h2>About Meredian Cafe</h2>
+            <p>
+              {details.about ||
+                "Burgers, shawarma, kottu and more for dine-in and takeaway."}
+            </p>
+            <Link to="/about">
+              About the cafe <ArrowRight size={17} />
+            </Link>
+          </article>
+          <article className="panel">
+            <h2>Visit the cafe</h2>
+            <p>{details.hours || "Opening hours to be confirmed."}</p>
+            {details.address && <p>{details.address}</p>}
+            {details.phone && <p>{details.phone}</p>}
+            <Link to="/contact">
+              Contact and location <ArrowRight size={17} />
+            </Link>
+          </article>
+        </div>
+      </section>
+    </>
+  );
+}
+function TableJoin({ online }: { online: boolean }) {
+  const [query] = useSearchParams();
+  const qr = query.get("table");
+  const guest = useData<Guest>("/table");
+  const table = useData<{ number: string }>(
+    qr ? "/table/" + encodeURIComponent(qr) : "",
+  );
+  const [message, setMessage] = useState("");
+  async function join(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setMessage("");
+    try {
+      await api("/table/join", "POST", {
+        qr,
+        code: new FormData(e.currentTarget).get("code"),
+      });
+      guest.reload();
+    } catch (error) {
+      setMessage((error as Error).message);
+    }
+  }
+  async function request(kind: string) {
+    try {
+      await api("/requests", "POST", { kind });
+      setMessage(
+        kind === "bill" ? "Bill requested." : "A waiter has been notified.",
+      );
+    } catch (error) {
+      setMessage((error as Error).message);
+    }
+  }
+  if (!qr && !guest.data?.active) return null;
+  return (
+    <section className="panel table-join">
+      <ErrorText message={table.error} />
+      {guest.data?.active &&
+      (!qr || guest.data.number === table.data?.number) ? (
+        <>
+          <strong>Dining at table {guest.data.number}</strong>
+          <div className="inline">
+            <button
+              disabled={!online}
+              onClick={() => void request("assistance")}
+            >
+              Call waiter
+            </button>
+            <button disabled={!online} onClick={() => void request("bill")}>
+              Request bill
+            </button>
+          </div>
+        </>
+      ) : (
+        table.data && (
+          <form className="inline" onSubmit={join}>
+            <strong>Join table {table.data.number}</strong>
+            <label>
+              Code from your waiter
+              <input
+                name="code"
+                inputMode="numeric"
+                pattern="[0-9]{6}"
+                required
+              />
+            </label>
+            <button className="button" disabled={!online}>
+              Join table
+            </button>
+          </form>
+        )
+      )}
+      {message && <p role="status">{message}</p>}
+    </section>
+  );
+}
+function MenuPage({ shop, offers = false }: { shop: Shop; offers?: boolean }) {
+  const { category } = useParams();
+  const [search, setSearch] = useState("");
+  const [sort, setSort] = useState("featured");
+  const [available, setAvailable] = useState(false);
+  const [limit, setLimit] = useState("");
+  const products = (shop.menu?.products || [])
+    .map((p) => translated(p, shop.lang))
+    .filter(
+      (p) =>
+        (!category || p.category_id === category) &&
+        (!offers ||
+          p.sale_price !== null ||
+          ["combo-meals", "special-offers"].includes(p.category_id)) &&
+        (!available || p.in_stock) &&
+        (!limit || (p.sale_price ?? p.price) <= Number(limit) * 100) &&
+        (p.name + " " + p.description)
+          .toLocaleLowerCase()
+          .includes(search.toLocaleLowerCase()),
+    );
+  if (sort === "low")
+    products.sort(
+      (a, b) => (a.sale_price ?? a.price) - (b.sale_price ?? b.price),
+    );
+  if (sort === "high")
+    products.sort(
+      (a, b) => (b.sale_price ?? b.price) - (a.sale_price ?? a.price),
+    );
+  if (sort === "fast") products.sort((a, b) => a.minutes - b.minutes);
+  return (
+    <section className="shell section">
+      <h1>
+        {offers
+          ? "Offers and combos"
+          : shop.menu?.categories.find((c) => c.id === category)?.name ||
+            shop.copy.menu}
+      </h1>
+      <TableJoin online={shop.online} />
+      <ErrorText message={shop.loadError} />
+      {shop.menu ? (
+        <>
+          <div className="chips">
+            <Link className={!category ? "selected" : ""} to="/menu">
+              All dishes
+            </Link>
+            {shop.menu.categories.map((cat) => (
+              <Link
+                className={category === cat.id ? "selected" : ""}
+                key={cat.id}
+                to={"/menu/" + cat.id}
+              >
+                {cat.name}
+              </Link>
+            ))}
+          </div>
+          <div className="filter-bar">
+            <label>
+              <Search size={18} />
+              <input
+                aria-label={shop.copy.search}
+                placeholder={shop.copy.search}
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+            </label>
+            <select
+              aria-label="Sort dishes"
+              value={sort}
+              onChange={(e) => setSort(e.target.value)}
+            >
+              <option value="featured">Featured</option>
+              <option value="low">Lowest price</option>
+              <option value="high">Highest price</option>
+              <option value="fast">Quickest preparation</option>
+            </select>
+            <input
+              aria-label="Maximum price in LKR"
+              placeholder="Max LKR"
+              type="number"
+              min="0"
+              value={limit}
+              onChange={(e) => setLimit(e.target.value)}
+            />
+            <label>
+              <input
+                type="checkbox"
+                checked={available}
+                onChange={(e) => setAvailable(e.target.checked)}
+              />{" "}
+              Available only
+            </label>
+          </div>
+          <Grid items={products} />
+        </>
+      ) : (
+        !shop.loadError && <Loading />
+      )}
+    </section>
+  );
+}
+export function moneyLine(menu: Menu | null, item: CartLine) {
+  const p = menu?.products.find((x) => x.id === item.productId);
+  return (
+    ((p?.sale_price ?? p?.price ?? 0) +
+      (menu?.options
+        .filter((x) => item.options.includes(x.id))
+        .reduce((sum, x) => sum + x.price, 0) ?? 0)) *
+    item.quantity
+  );
+}
+function ProductPage({ shop }: { shop: Shop }) {
+  const { productId } = useParams();
+  const suggested = useData<string[]>(
+    productId
+      ? "/products/" + encodeURIComponent(productId) + "/suggestions"
+      : "",
+  );
+
+  const [query] = useSearchParams();
+  const edit = query.has("edit") ? Number(query.get("edit")) : -1;
+  const current = shop.cart[edit];
+  const navigate = useNavigate();
+  const [options, setOptions] = useState<string[]>(current?.options ?? []);
+  const [quantity, setQuantity] = useState(current?.quantity ?? 1);
+  const [notes, setNotes] = useState(current?.notes ?? "");
+  const product = shop.menu?.products.find((x) => x.id === productId);
+  if (!product)
+    return (
+      <section className="shell section">
+        {shop.menu ? (
+          <p>Dish not found.</p>
+        ) : shop.loadError ? (
+          <ErrorText message={shop.loadError} />
+        ) : (
+          <Loading />
+        )}
+      </section>
+    );
+  const p = translated(product, shop.lang);
+  const available =
+    shop.menu?.options.filter((x) => x.product_id === p.id) || [];
+  function toggle(id: string, group: string) {
+    setOptions((old) =>
+      old.includes(id)
+        ? old.filter((x) => x !== id)
+        : [
+            ...old.filter(
+              (x) =>
+                !group ||
+                available.find((o) => o.id === x)?.option_group !== group,
+            ),
+            id,
+          ],
+    );
+  }
+  return (
+    <section className="shell section">
+      <Link to="/menu">← Back to menu</Link>
+      <div className="product-layout">
+        <div>
+          {p.image ? (
+            <img className="product-image" src={p.image} alt={p.name} />
+          ) : (
+            <div className="product-image food-placeholder">
+              <Utensils size={72} />
+            </div>
+          )}
+        </div>
+        <div>
+          <h1>{p.name}</h1>
+          <p>{p.description}</p>
+          <p className="meta">
+            {p.minutes} min · {p.vegetarian ? "Vegetarian" : "Non-vegetarian"}{" "}
+            {p.portion && "· " + p.portion} {p.spice && "· " + p.spice}
+          </p>
+          {p.ingredients && <p>Ingredients · {p.ingredients}</p>}
+          {p.allergens && <p>Allergens · {p.allergens}</p>}
+          <form
+            className="form"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const line = { productId: p.id, quantity, options, notes };
+              shop.setCart((old) =>
+                current?.productId === p.id
+                  ? old.map((x, i) => (i === edit ? line : x))
+                  : [...old, line],
+              );
+              navigate("/cart");
+            }}
+          >
+            {available.length > 0 && (
+              <fieldset>
+                <legend>Customize your dish</legend>
+                {available.map((x) => (
+                  <label className="check" key={x.id}>
+                    <input
+                      type="checkbox"
+                      checked={options.includes(x.id)}
+                      onChange={() => toggle(x.id, x.option_group)}
+                    />
+                    {x.name} {x.price > 0 && "+ " + currency(x.price)}
+                  </label>
+                ))}
+              </fieldset>
+            )}
+            <label>
+              Quantity
+              <input
+                type="number"
+                min="1"
+                max="20"
+                value={quantity}
+                onChange={(e) => setQuantity(Number(e.target.value))}
+                required
+              />
+            </label>
+            <label>
+              Special instructions
+              <textarea
+                maxLength={300}
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+              />
+            </label>
+            <button className="button" disabled={!p.in_stock}>
+              {p.in_stock
+                ? (edit >= 0 ? "Save changes" : "Add to cart") +
+                  " · " +
+                  currency(
+                    moneyLine(shop.menu, {
+                      productId: p.id,
+                      quantity,
+                      options,
+                      notes,
+                    }),
+                  )
+                : "Currently unavailable"}
+            </button>
+          </form>
+        </div>
+      </div>
+      {suggested.data?.length ? (
+        <>
+          <h2>Pairs well with</h2>
+          <Grid
+            items={suggested.data.flatMap((id) => {
+              const item = shop.menu?.products.find((x) => x.id === id);
+              return item ? [translated(item, shop.lang)] : [];
+            })}
+          />
+        </>
+      ) : null}
+    </section>
+  );
+}
+function Cart({ shop }: { shop: Shop }) {
+  if (!shop.cart.length)
+    return (
+      <section className="shell section">
+        <h1>{shop.copy.cart}</h1>
+        <motion.div
+          initial={{ scale: 0.98, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          className="empty"
+        >
+          <ShoppingBag size={44} />
+          <h2>Your cart is empty</h2>
+          <Link className="button" to="/menu">
+            Browse menu
+          </Link>
+        </motion.div>
+      </section>
+    );
+  return (
+    <section className="shell section narrow">
+      <h1>{shop.copy.cart}</h1>
+      {shop.cart.map((x, i) => {
+        const product = shop.menu?.products.find((p) => p.id === x.productId);
+        return (
+          <article key={i} className="panel cart-line">
+            <div>
+              <h3>
+                {product ? translated(product, shop.lang).name : x.productId}
+              </h3>
+              <p>
+                {shop.menu?.options
+                  .filter((o) => x.options.includes(o.id))
+                  .map((o) => o.name)
+                  .join(", ")}
+              </p>
+              <Link to={"/product/" + x.productId + "?edit=" + i}>
+                Edit customization
+              </Link>
+            </div>
+            <div>
+              <strong>{currency(moneyLine(shop.menu, x))}</strong>
+              <label>
+                Quantity
+                <input
+                  aria-label={"Quantity for " + x.productId}
+                  type="number"
+                  min="1"
+                  max="20"
+                  value={x.quantity}
+                  onChange={(e) => {
+                    const quantity = Math.max(
+                      1,
+                      Math.min(20, Number(e.target.value)),
+                    );
+                    shop.setCart((old) =>
+                      old.map((line, index) =>
+                        index === i ? { ...line, quantity } : line,
+                      ),
+                    );
+                  }}
+                />
+              </label>
+              <button
+                onClick={() =>
+                  shop.setCart((old) => old.filter((_, index) => index !== i))
+                }
+              >
+                Remove
+              </button>
+            </div>
+          </article>
+        );
+      })}
+      <div className="panel">
+        <h3>
+          Subtotal{" "}
+          {currency(
+            shop.cart.reduce((sum, x) => sum + moneyLine(shop.menu, x), 0),
+          )}
+        </h3>
+        <Link className="button" to="/checkout">
+          Go to checkout
+        </Link>
+      </div>
+    </section>
+  );
+}
+type Quote = {
+  subtotal: number;
+  discount: number;
+  tax: number;
+  service: number;
+  total: number;
+  estimate: number;
+};
+function Checkout({ shop }: { shop: Shop }) {
+  const guest = useData<Guest>("/table");
+  const [mode, setMode] = useState("dine-in");
+  const [method, setMethod] = useState("counter");
+  const [coupon, setCoupon] = useState("");
+  const [notes, setNotes] = useState("");
+  const [quote, setQuote] = useState<(Quote & { fingerprint: string }) | null>(
+    null,
+  );
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const navigate = useNavigate();
+  const form = useMemo(
+    () => ({ mode, method, coupon, notes, items: shop.cart }),
+    [mode, method, coupon, notes, shop.cart],
+  );
+  const fingerprint = JSON.stringify(form);
+  const reviewed = quote?.fingerprint === fingerprint ? quote : null;
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError("");
+    const prior = saved<{ fingerprint: string; key: string } | null>(
+      "mc-checkout",
+      null,
+    );
+    const key =
+      prior?.fingerprint === fingerprint ? prior.key : crypto.randomUUID();
+    try {
+      if (!reviewed)
+        setQuote({
+          ...(await api<Quote>("/checkout/quote", "POST", { ...form, key })),
+          fingerprint,
+        });
+      else {
+        localStorage.setItem(
+          "mc-checkout",
+          JSON.stringify({ fingerprint, key }),
+        );
+        const order = await api<{ id: string }>("/orders", "POST", {
+          ...form,
+          key,
+          expectedTotal: reviewed.total,
+        });
+        shop.setCart([]);
+        localStorage.removeItem("mc-checkout");
+        navigate("/order/" + order.id);
+      }
+    } catch (error) {
+      setError((error as Error).message);
+      setQuote(null);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <section className="shell section narrow">
+      <h1>Checkout</h1>
+      {!shop.cart.length ? (
+        <Link to="/menu">Add dishes from the menu</Link>
+      ) : (
+        <form className="form panel" onSubmit={submit}>
+          <label>
+            Order type
+            <select value={mode} onChange={(e) => setMode(e.target.value)}>
+              <option value="dine-in">Dine-in</option>
+              <option value="takeaway">Takeaway</option>
+            </select>
+          </label>
+          {mode === "dine-in" && (
+            <p>
+              {guest.data?.active
+                ? "Table " + guest.data.number
+                : "Scan your table QR and enter the code from your waiter."}
+            </p>
+          )}
+          <label>
+            Payment method
+            <select value={method} onChange={(e) => setMethod(e.target.value)}>
+              <option value="counter">Pay at counter</option>
+              <option value="cash">Cash</option>
+            </select>
+          </label>
+          <label>
+            Coupon code
+            <input
+              maxLength={40}
+              value={coupon}
+              onChange={(e) => setCoupon(e.target.value)}
+            />
+          </label>
+          <label>
+            Order instructions
+            <textarea
+              value={notes}
+              maxLength={500}
+              onChange={(e) => setNotes(e.target.value)}
+            />
+          </label>
+          {reviewed && (
+            <dl className="pricing">
+              {(
+                ["subtotal", "discount", "tax", "service", "total"] as const
+              ).map((key) => (
+                <div key={key}>
+                  <dt>{title(key)}</dt>
+                  <dd>{currency(reviewed[key])}</dd>
+                </div>
+              ))}
+              <div>
+                <dt>Preparation estimate</dt>
+                <dd>{reviewed.estimate} min</dd>
+              </div>
+            </dl>
+          )}
+          <ErrorText message={error} />
+          <button
+            className="button"
+            disabled={
+              busy ||
+              !shop.online ||
+              (mode === "dine-in" && !guest.data?.active)
+            }
+          >
+            {busy
+              ? "Please wait…"
+              : reviewed
+                ? "Confirm order"
+                : "Review order"}
+          </button>
+        </form>
+      )}
+    </section>
+  );
+}
+export function OrderItems({ order }: { order: Order }) {
+  return (
+    <ul className="order-items">
+      {order.items.map((item) => (
+        <li key={item.id}>
+          <strong>
+            {item.quantity} × {item.name}
+          </strong>{" "}
+          <span>{currency(item.price * item.quantity)}</span>
+          <div>
+            {order.options
+              .filter((o) => o.item_id === item.id)
+              .map((o) => o.name)
+              .join(", ")}
+          </div>
+          {item.notes && <div>{item.notes}</div>}
+          {item.allergens && <div>Allergens · {item.allergens}</div>}
+        </li>
+      ))}
+    </ul>
+  );
+}
+function Tracking() {
+  const { orderId } = useParams();
+  const { data: order, error } = useData<Order>("/orders/" + orderId, 8000);
+  const step = order ? stages.indexOf(order.status) : -1;
+  return (
+    <section className="shell section narrow">
+      <h1>{order ? "Order " + order.number : "Track order"}</h1>
+      <ErrorText message={error} />
+      {order ? (
+        <article className="panel printable">
+          <div className="inline">
+            <strong>
+              {order.table_number ? "Table " + order.table_number : "Takeaway"}
+            </strong>
+            <span>{date(order.created_at)}</span>
+          </div>
+          {order.status === "cancelled" ? (
+            <h2>Cancelled</h2>
+          ) : (
+            <ol className="timeline">
+              {stages.map((x, i) => (
+                <li
+                  className={i <= step ? "done" : ""}
+                  key={x}
+                  aria-current={i === step ? "step" : undefined}
+                >
+                  {title(x)}
+                </li>
+              ))}
+            </ol>
+          )}
+          {step >= 0 && step < 3 && (
+            <p>
+              Estimated preparation time remaining ·{" "}
+              {Math.max(
+                0,
+                order.estimate -
+                  Math.floor((Date.now() / 1000 - order.updated_at) / 60),
+              )}{" "}
+              min
+            </p>
+          )}
+          <OrderItems order={order} />
+          <p>{order.notes}</p>
+          <h3>Total {currency(order.total)}</h3>
+          <p>
+            {order.paid >= order.total
+              ? "Paid"
+              : "Balance due " + currency(order.total - order.paid)}
+          </p>
+          {order.paid < order.total && order.status !== "cancelled" && (
+            <OnlinePayment order={order.id} />
+          )}
+          <div className="inline no-print">
+            <Link className="button secondary" to="/my-orders">
+              My orders
+            </Link>
+            {order.paid >= order.total && (
+              <button onClick={() => window.print()}>
+                Print / save receipt
+              </button>
+            )}
+            {["served", "completed"].includes(order.status) && (
+              <Link to={"/feedback/" + order.id}>Leave feedback</Link>
+            )}
+          </div>
+        </article>
+      ) : (
+        !error && <Loading />
+      )}
+    </section>
+  );
+}
+function Orders() {
+  const { data, error } = useData<Order[]>("/orders");
+  return (
+    <section className="shell section narrow">
+      <h1>My orders</h1>
+      <ErrorText message={error} />
+      {data ? (
+        data.length ? (
+          data.map((x) => (
+            <Link className="panel order-link" to={"/order/" + x.id} key={x.id}>
+              <strong>{x.number}</strong>
+              <span>
+                {title(x.status)} · {currency(x.total)}
+              </span>
+            </Link>
+          ))
+        ) : (
+          <p className="empty">No orders on this device yet.</p>
+        )
+      ) : (
+        !error && <Loading />
+      )}
+    </section>
+  );
+}
+function Feedback() {
+  const { orderId } = useParams();
+  const [message, setMessage] = useState("");
+  const [complete, setComplete] = useState(false);
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = new FormData(e.currentTarget);
+    try {
+      await api("/orders/" + orderId + "/review", "POST", {
+        stars: Number(form.get("stars")),
+        food: Number(form.get("food")),
+        service: Number(form.get("service")),
+        comment: form.get("comment"),
+      });
+      setComplete(true);
+      setMessage("Thank you for your feedback.");
+    } catch (error) {
+      setMessage((error as Error).message);
+    }
+  }
+  return (
+    <section className="shell section narrow">
+      <h1>Restaurant feedback</h1>
+      {!complete && (
+        <form className="panel form" onSubmit={submit}>
+          {[
+            ["stars", "Overall experience"],
+            ["food", "Food quality"],
+            ["service", "Service"],
+          ].map(([name, label]) => (
+            <label key={name}>
+              {label}
+              <select name={name}>
+                {[5, 4, 3, 2, 1].map((x) => (
+                  <option key={x} value={x}>
+                    {x} / 5
+                  </option>
+                ))}
+              </select>
+            </label>
+          ))}
+          <label>
+            Comments
+            <textarea name="comment" maxLength={1000} />
+          </label>
+          <button className="button">Submit feedback</button>
+        </form>
+      )}
+      <p role="status">{message}</p>
+    </section>
+  );
+}
+function Information({ shop, page }: { shop: Shop; page: string }) {
+  const details = restaurantDetails(shop.menu);
+  return (
+    <section className="shell section narrow">
+      <h1>{title(page)}</h1>
+      <div className="panel">
+        {page === "contact" ? (
+          <>
+            {["hours", "address", "phone", "social"].map((key) => (
+              <p key={key}>
+                <strong>{title(key)} · </strong>
+                {details[key] || "To be confirmed"}
+              </p>
+            ))}
+          </>
+        ) : (
+          <p>
+            {details[page] ||
+              (page === "about"
+                ? "Meredian Cafe serves burgers, kottu, shawarma and more for dine-in and takeaway."
+                : "This policy will be published by the restaurant before launch.")}
+          </p>
+        )}
+      </div>
+    </section>
+  );
+}
+function ProductRoute({ shop }: { shop: Shop }) {
+  const { productId } = useParams();
+  return <ProductPage key={productId} shop={shop} />;
+}
+export function Customer({ shop }: { shop: Shop }) {
+  return (
+    <Routes>
+      <Route index element={<Home shop={shop} />} />
+      <Route path="menu" element={<MenuPage shop={shop} />} />
+      <Route path="menu/:category" element={<MenuPage shop={shop} />} />
+      <Route path="offers" element={<MenuPage offers shop={shop} />} />
+      <Route path="product/:productId" element={<ProductRoute shop={shop} />} />
+      <Route path="cart" element={<Cart shop={shop} />} />
+      <Route path="checkout" element={<Checkout shop={shop} />} />
+      <Route path="order/:orderId" element={<Tracking />} />
+      <Route path="my-orders" element={<Orders />} />
+      <Route path="feedback/:orderId" element={<Feedback />} />
+      {["about", "contact", "privacy", "terms"].map((page) => (
+        <Route
+          key={page}
+          path={page}
+          element={<Information shop={shop} page={page} />}
+        />
+      ))}
+      <Route
+        path="*"
+        element={
+          <section className="shell section">
+            <h1>Page not found</h1>
+            <Link to="/menu">Browse menu</Link>
+          </section>
+        }
+      />
+    </Routes>
+  );
+}

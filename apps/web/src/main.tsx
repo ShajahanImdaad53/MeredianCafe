@@ -1,0 +1,198 @@
+import { lazy, StrictMode, Suspense, useEffect, useState } from "react";
+import { createRoot } from "react-dom/client";
+import {
+  BrowserRouter,
+  Link,
+  Route,
+  Routes,
+  useLocation,
+} from "react-router-dom";
+import {
+  ChefHat,
+  CircleHelp,
+  Moon,
+  ShoppingBag,
+  Sun,
+  Utensils,
+} from "lucide-react";
+import { type CartLine, type Menu, saved, useData } from "./data";
+import { Customer, Loading, type Shop } from "./shop";
+import en from "./i18n/en.json";
+import si from "./i18n/si.json";
+import ta from "./i18n/ta.json";
+import "./styles.css";
+
+const languages = { en, si, ta };
+const Staff = lazy(() =>
+  import("./staff").then((module) => ({ default: module.Staff })),
+);
+function App() {
+  const location = useLocation();
+  const internal = /^\/(admin|cashier|kitchen|waiter|staff)(\/|$)/.test(
+    location.pathname,
+  );
+  const [cart, setCart] = useState<CartLine[]>(() => saved("mc-cart", []));
+  const [theme, setTheme] = useState(() => saved("mc-theme", "light"));
+  const [lang, setLang] = useState<keyof typeof languages>(() =>
+    saved("mc-lang", "en"),
+  );
+  const [online, setOnline] = useState(navigator.onLine);
+  const menu = useData<Menu>(internal ? "" : "/menu", 15000);
+  const copy = languages[lang] || en;
+  useEffect(() => {
+    localStorage.setItem("mc-cart", JSON.stringify(cart));
+  }, [cart]);
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    localStorage.setItem("mc-theme", JSON.stringify(theme));
+  }, [theme]);
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    localStorage.setItem("mc-lang", JSON.stringify(lang));
+  }, [lang]);
+  useEffect(() => {
+    const update = () => setOnline(navigator.onLine);
+    addEventListener("online", update);
+    addEventListener("offline", update);
+    return () => {
+      removeEventListener("online", update);
+      removeEventListener("offline", update);
+    };
+  }, []);
+  useEffect(() => {
+    void window.scrollTo(0, 0);
+  }, [location.pathname]);
+  const shop: Shop = {
+    menu: menu.data,
+    loadError: menu.error,
+    cart,
+    setCart,
+    lang,
+    copy,
+    online,
+  };
+  const count = cart.reduce((sum, item) => sum + item.quantity, 0);
+  return (
+    <>
+      <a className="skip" href="#content">
+        Skip to content
+      </a>
+      <header className="top">
+        <div className="shell top-inner">
+          <Link className="brand" to="/">
+            <span className="brand-icon">
+              <Utensils size={19} />
+            </span>
+            <span>
+              Meredian <strong>Cafe</strong>
+            </span>
+          </Link>
+          {!internal && (
+            <nav aria-label="Main navigation">
+              <Link to="/menu">{copy.menu}</Link>
+              <Link to="/offers">{copy.offers}</Link>
+              <Link to="/my-orders">{copy.orders}</Link>
+            </nav>
+          )}
+          <div className="header-actions">
+            {!internal && (
+              <select
+                aria-label="Language"
+                value={lang}
+                onChange={(e) =>
+                  setLang(e.target.value as keyof typeof languages)
+                }
+              >
+                <option value="en">EN</option>
+                <option value="si">සිං</option>
+                <option value="ta">தமிழ்</option>
+              </select>
+            )}
+            <button
+              aria-label="Toggle theme"
+              className="icon-button"
+              onClick={() => setTheme(theme === "light" ? "dark" : "light")}
+            >
+              {theme === "light" ? <Moon size={19} /> : <Sun size={19} />}
+            </button>
+            {!internal && (
+              <Link className="button small" to="/cart">
+                <ShoppingBag size={17} />
+                <span>
+                  {copy.cart} · {count}
+                </span>
+              </Link>
+            )}
+          </div>
+        </div>
+      </header>
+      {!online && (
+        <p className="offline" role="status">
+          You’re offline. Reconnect to place orders or send requests.
+        </p>
+      )}
+      <main id="content">
+        <Suspense
+          fallback={
+            <div className="shell section">
+              <Loading />
+            </div>
+          }
+        >
+          <Routes>
+            <Route
+              path="*"
+              element={internal ? <Staff /> : <Customer shop={shop} />}
+            />
+          </Routes>
+        </Suspense>
+      </main>
+      {!internal && (
+        <>
+          <footer>
+            <div className="shell footer-inner">
+              <div>
+                <Link className="brand" to="/">
+                  <Utensils size={20} /> Meredian Cafe
+                </Link>
+                <p>Fresh Food. Great Taste. Better Experience.</p>
+              </div>
+              <nav aria-label="Footer">
+                <Link to="/about">About</Link>
+                <Link to="/contact">Contact</Link>
+                <Link to="/privacy">Privacy</Link>
+                <Link to="/terms">Terms</Link>
+                <Link to="/staff/login">
+                  <ChefHat size={16} /> Staff
+                </Link>
+              </nav>
+            </div>
+          </footer>
+          <nav aria-label="Mobile navigation" className="mobile-nav">
+            <Link to="/menu">
+              <Utensils size={18} />
+              {copy.menu}
+            </Link>
+            <Link to="/my-orders">
+              <CircleHelp size={18} />
+              {copy.orders}
+            </Link>
+            <Link to="/cart">
+              <ShoppingBag size={18} />
+              {copy.cart} · {count}
+            </Link>
+          </nav>
+        </>
+      )}
+    </>
+  );
+}
+createRoot(document.getElementById("root")!).render(
+  <StrictMode>
+    <BrowserRouter>
+      <App />
+    </BrowserRouter>
+  </StrictMode>,
+);
+if (import.meta.env.PROD && "serviceWorker" in navigator)
+  void navigator.serviceWorker.register("/sw.js").catch(console.error);
