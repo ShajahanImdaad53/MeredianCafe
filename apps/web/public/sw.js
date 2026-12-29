@@ -1,5 +1,4 @@
-const CACHE = "meredian-public-v1";
-const menu = "/api/menu";
+const CACHE = "meredian-public-v2";
 const pages = /^\/(menu(?:\/[^/]+)?|offers|about|contact)?$/;
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -37,7 +36,7 @@ self.addEventListener("fetch", (event) => {
   const navigation =
     request.mode === "navigate" && pages.test(url.pathname) && !url.search;
   const asset = /^\/(assets|images|icons)\//.test(url.pathname);
-  if (!navigation && !asset && !(url.pathname === menu && !url.search)) return;
+  if (!navigation && !asset) return;
   event.respondWith(
     (async () => {
       const cache = await caches.open(CACHE);

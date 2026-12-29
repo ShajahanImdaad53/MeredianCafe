@@ -1,0 +1,261 @@
+[
+  {
+    "id": "burgers",
+    "name": "Burgers",
+    "items": [
+      {
+        "name": "Crispy Chicken Burger",
+        "description": "Golden fried chicken, crisp slaw and a toasted brioche bun.",
+        "image": "/images/food/crispy-burger.webp",
+        "popular": true
+      },
+      {
+        "name": "Double Cheese Burger",
+        "description": "Two grilled patties, melted cheese and house sauce.",
+        "popular": true
+      },
+      {
+        "name": "Spicy Chicken Burger"
+      },
+      {
+        "name": "Veggie Burger"
+      }
+    ]
+  },
+  {
+    "id": "pizza",
+    "name": "Pizza",
+    "items": [
+      {
+        "name": "Chicken Pizza",
+        "description": "Oven-baked pizza with seasoned chicken and mozzarella.",
+        "image": "/images/food/chicken-pizza.webp",
+        "popular": true
+      },
+      {
+        "name": "Margherita Pizza"
+      },
+      {
+        "name": "Spicy BBQ Pizza"
+      }
+    ]
+  },
+  {
+    "id": "shawarma",
+    "name": "Shawarma",
+    "items": [
+      {
+        "name": "Chicken Shawarma",
+        "description": "Warm flatbread with spiced chicken, salad and garlic sauce.",
+        "image": "/images/food/chicken-shawarma.webp",
+        "popular": true
+      },
+      {
+        "name": "Spicy Shawarma"
+      },
+      {
+        "name": "Falafel Shawarma"
+      }
+    ]
+  },
+  {
+    "id": "fried-chicken",
+    "name": "Fried Chicken",
+    "items": [
+      {
+        "name": "Fried Chicken"
+      },
+      {
+        "name": "Hot Chicken Wings"
+      },
+      {
+        "name": "Crispy Chicken Bucket"
+      }
+    ]
+  },
+  {
+    "id": "kottu",
+    "name": "Kottu",
+    "items": [
+      {
+        "name": "Chicken Kottu",
+        "description": "Chopped roti tossed with vegetables, spices and chicken.",
+        "image": "/images/food/chicken-kottu.webp",
+        "popular": true
+      },
+      {
+        "name": "Cheese Kottu"
+      },
+      {
+        "name": "Vegetable Kottu"
+      }
+    ]
+  },
+  {
+    "id": "fried-rice",
+    "name": "Fried Rice",
+    "items": [
+      {
+        "name": "Chicken Fried Rice"
+      },
+      {
+        "name": "Egg Fried Rice"
+      },
+      {
+        "name": "Vegetable Fried Rice"
+      }
+    ]
+  },
+  {
+    "id": "sandwiches",
+    "name": "Sandwiches",
+    "items": [
+      {
+        "name": "Grilled Chicken Sandwich"
+      },
+      {
+        "name": "Cheese Toastie"
+      },
+      {
+        "name": "Tuna Sandwich"
+      }
+    ]
+  },
+  {
+    "id": "pasta",
+    "name": "Pasta",
+    "items": [
+      {
+        "name": "Chicken Alfredo"
+      },
+      {
+        "name": "Tomato Basil Pasta"
+      },
+      {
+        "name": "Spicy Chicken Pasta"
+      }
+    ]
+  },
+  {
+    "id": "french-fries",
+    "name": "French Fries",
+    "items": [
+      {
+        "name": "French Fries"
+      },
+      {
+        "name": "Loaded Cheese Fries"
+      },
+      {
+        "name": "Chili Garlic Fries"
+      }
+    ]
+  },
+  {
+    "id": "snacks",
+    "name": "Snacks",
+    "items": [
+      {
+        "name": "Chicken Samosas"
+      },
+      {
+        "name": "Onion Rings"
+      },
+      {
+        "name": "Garlic Bread"
+      }
+    ]
+  },
+  {
+    "id": "desserts",
+    "name": "Desserts",
+    "items": [
+      {
+        "name": "Chocolate Brownie"
+      },
+      {
+        "name": "Vanilla Sundae"
+      },
+      {
+        "name": "Caramel Pudding"
+      }
+    ]
+  },
+  {
+    "id": "milkshakes",
+    "name": "Milkshakes",
+    "items": [
+      {
+        "name": "Chocolate Milkshake",
+        "description": "Chocolate blended with chilled milk and ice cream.",
+        "popular": true
+      },
+      {
+        "name": "Vanilla Milkshake"
+      },
+      {
+        "name": "Strawberry Milkshake"
+      }
+    ]
+  },
+  {
+    "id": "juices",
+    "name": "Juices",
+    "items": [
+      {
+        "name": "Mango Juice"
+      },
+      {
+        "name": "Lime Juice"
+      },
+      {
+        "name": "Pineapple Juice"
+      }
+    ]
+  },
+  {
+    "id": "soft-drinks",
+    "name": "Soft Drinks",
+    "items": [
+      {
+        "name": "Cola"
+      },
+      {
+        "name": "Ginger Beer"
+      },
+      {
+        "name": "Sparkling Water"
+      }
+    ]
+  },
+  {
+    "id": "combo-meals",
+    "name": "Combo Meals",
+    "items": [
+      {
+        "name": "Chicken Burger Combo"
+      },
+      {
+        "name": "Shawarma and Fries"
+      },
+      {
+        "name": "Kottu Lunch Combo"
+      }
+    ]
+  },
+  {
+    "id": "special-offers",
+    "name": "Special Offers",
+    "items": [
+      {
+        "name": "Weekend Pizza Deal"
+      },
+      {
+        "name": "Chicken and Fries Deal"
+      },
+      {
+        "name": "Double Burger Deal"
+      }
+    ]
+  }
+]

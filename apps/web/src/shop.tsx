@@ -1,4 +1,5 @@
 import { OnlinePayment } from "./online-payment";
+import { MenuPreview } from "./menu-preview";
 
 import {
   useMemo,
@@ -307,6 +308,9 @@ function MenuPage({ shop, offers = false }: { shop: Shop; offers?: boolean }) {
   const [available, setAvailable] = useState(false);
   const [limit, setLimit] = useState("");
   const popular = !category && !offers && params.get("view") === "popular";
+  if (!shop.menu && shop.loadError) {
+    return <MenuPreview key={category ?? String(offers)} category={category} offers={offers} popular={popular} />;
+  }
   const browseCategories =
     !category && !offers && !params.has("view") && !params.has("table");
   const products = (shop.menu?.products || [])

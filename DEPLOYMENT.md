@@ -13,6 +13,8 @@ Check `/api/health` and `/api/menu` on both the Worker origin and the Netlify ho
 
 Cloudflare holds `SESSION_SECRET` and the optional `FIREBASE_WEB_API_KEY`. The Netlify build only needs the public Worker URL. See [Netlify rewrites and proxies](https://docs.netlify.com/manage/routing/redirects/rewrites-proxies/).
 
+If `MEREDIAN_WORKER_URL` is unset, Netlify can publish a browse-only storefront. Menu and Offers display the labeled sample catalog with the restaurant's bundled images. Set the Worker URL and trigger a new build to enable live prices, orders, and staff access.
+
 Create a Cloudflare account and authenticate with `npx.cmd wrangler login`. Confirm your account plan and expected D1, Worker and optional R2 usage before provisioning. Use separate staging and production databases. These instructions require an authorized account and a reachable domain before public testing.
 
 1. Create both D1 databases using `npx.cmd wrangler d1 create meredian-staging` and `npx.cmd wrangler d1 create meredian-production`. Replace the corresponding placeholder UUIDs in `wrangler.jsonc`.
