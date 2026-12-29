@@ -24,8 +24,12 @@ export async function api<T>(
       body === undefined ? undefined : { "Content-Type": "application/json" },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
+  const contentType = response.headers.get("Content-Type") ?? "";
+  if (!contentType.toLowerCase().startsWith("application/json")) {
+    throw new Error("The restaurant service is unavailable. Please try again later.");
+  }
   const data = (await response.json()) as T & { error?: string };
-  if (!response.ok) throw new Error(data.error || "Request failed.");
+  if (!response.ok) throw new Error(data?.error || "Request failed.");
   return data;
 }
 export function useData<T>(path: string, interval = 0) {
