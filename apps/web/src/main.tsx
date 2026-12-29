@@ -80,12 +80,13 @@ function App() {
       <header className="top">
         <div className="shell top-inner">
           <Link className="brand" to="/">
-            <span className="brand-icon">
-              <Utensils size={19} />
-            </span>
-            <span>
-              Meredian <strong>Cafe</strong>
-            </span>
+            <img
+              className="brand-logo"
+              src="/images/meridien-logo.webp"
+              alt="Meridien Cafe"
+              width="132"
+              height="62"
+            />
           </Link>
           {!internal && (
             <nav aria-label="Main navigation">
@@ -153,7 +154,13 @@ function App() {
             <div className="shell footer-inner">
               <div>
                 <Link className="brand" to="/">
-                  <Utensils size={20} /> Meredian Cafe
+                  <img
+                    className="brand-logo"
+                    src="/images/meridien-logo.webp"
+                    alt="Meridien Cafe"
+                    width="132"
+                    height="62"
+                  />
                 </Link>
                 <p>Fresh Food. Great Taste. Better Experience.</p>
               </div>

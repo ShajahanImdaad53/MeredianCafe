@@ -491,6 +491,52 @@ footer nav {
 .filter-bar input[type="number"] {
   width: 8rem;
 }
+.brand-logo {
+  display: block;
+  width: clamp(5.5rem, 13vw, 8.25rem);
+  height: auto;
+  border-radius: 0.5rem;
+}
+.availability-pill {
+  border: 1px solid #eda68a;
+  border-radius: 99rem;
+  background: #fff0e9;
+  color: #841d10;
+  font-weight: 750;
+  padding: 0.35rem 0.85rem;
+}
+.availability-pill[data-available="true"] {
+  background: #e4f6e9;
+  border-color: #a3d7b5;
+  color: #135732;
+}
+.product-actions {
+  flex-wrap: wrap;
+  margin-top: 0.5rem;
+}
+.whatsapp-buy {
+  background: #12613c;
+  border-color: #12613c;
+  color: white;
+}
+.product-dialog {
+  width: min(32rem, calc(100% - 2rem));
+  margin: auto;
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 1.2rem;
+  padding: clamp(1rem, 4vw, 2rem);
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: 0 1.5rem 4rem #1e0e0648;
+}
+.product-dialog::backdrop {
+  background: #180e0bc2;
+}
+.product-dialog h2 {
+  margin-top: 0;
+}
 .product-layout {
   display: grid;
   grid-template-columns: 1fr 1fr;

@@ -1,8 +1,11 @@
 import { OnlinePayment } from "./online-payment";
-import { MenuPreview } from "./menu-preview";
+import { MenuPreview, PreviewDish } from "./menu-preview";
+import { foodCover } from "./food-cover";
+import { WhatsAppOrder } from "./whatsapp-order";
 
 import {
   useMemo,
+  useRef,
   useState,
   type Dispatch,
   type FormEvent,
@@ -22,7 +25,6 @@ import {
   Flame,
   Search,
   ShoppingBag,
-  Utensils,
 } from "lucide-react";
 import { motion } from "framer-motion";
 import {
@@ -62,13 +64,11 @@ export function Loading() {
 function Tile({ item }: { item: Product }) {
   return (
     <Link to={"/product/" + item.id} className="food-card">
-      {item.image ? (
-        <img src={item.image} alt="" loading="lazy" />
-      ) : (
-        <div className="food-placeholder">
-          <Utensils size={35} />
-        </div>
-      )}
+      <img
+        src={foodCover(item.category_id, item.image)}
+        alt=""
+        loading="lazy"
+      />
       <div className="food-info">
         <div className="meta">
           <span>
@@ -309,7 +309,14 @@ function MenuPage({ shop, offers = false }: { shop: Shop; offers?: boolean }) {
   const [limit, setLimit] = useState("");
   const popular = !category && !offers && params.get("view") === "popular";
   if (!shop.menu && shop.loadError) {
-    return <MenuPreview key={category ?? String(offers)} category={category} offers={offers} popular={popular} />;
+    return (
+      <MenuPreview
+        key={category ?? String(offers)}
+        category={category}
+        offers={offers}
+        popular={popular}
+      />
+    );
   }
   const browseCategories =
     !category && !offers && !params.has("view") && !params.has("table");
@@ -368,11 +375,7 @@ function MenuPage({ shop, offers = false }: { shop: Shop; offers?: boolean }) {
                   key={cat.id}
                 >
                   <div className="menu-category-photo">
-                    {photo ? (
-                      <img src={photo} alt="" loading="lazy" />
-                    ) : (
-                      <Utensils aria-hidden="true" size={30} />
-                    )}
+                    <img src={foodCover(cat.id, photo)} alt="" loading="lazy" />
                   </div>
                   <span>
                     {cat.name}
@@ -490,7 +493,11 @@ function ProductPage({ shop }: { shop: Shop }) {
   const [options, setOptions] = useState<string[]>(current?.options ?? []);
   const [quantity, setQuantity] = useState(current?.quantity ?? 1);
   const [notes, setNotes] = useState(current?.notes ?? "");
+  const availabilityDialog = useRef<HTMLDialogElement>(null);
+  const orderDialog = useRef<HTMLDialogElement>(null);
   const product = shop.menu?.products.find((x) => x.id === productId);
+  if (!shop.menu && shop.loadError && productId)
+    return <PreviewDish id={productId} />;
   if (!product)
     return (
       <section className="shell section">
@@ -504,6 +511,7 @@ function ProductPage({ shop }: { shop: Shop }) {
       </section>
     );
   const p = translated(product, shop.lang);
+  const line = { productId: p.id, quantity, options, notes };
   const available =
     shop.menu?.options.filter((x) => x.product_id === p.id) || [];
   function toggle(id: string, group: string) {
@@ -525,16 +533,22 @@ function ProductPage({ shop }: { shop: Shop }) {
       <Link to="/menu">← Back to menu</Link>
       <div className="product-layout">
         <div>
-          {p.image ? (
-            <img className="product-image" src={p.image} alt={p.name} />
-          ) : (
-            <div className="product-image food-placeholder">
-              <Utensils size={72} />
-            </div>
-          )}
+          <img
+            className="product-image"
+            src={foodCover(p.category_id, p.image)}
+            alt=""
+          />
         </div>
         <div>
           <h1>{p.name}</h1>
+          <button
+            type="button"
+            className="availability-pill"
+            data-available={Boolean(p.in_stock)}
+            onClick={() => availabilityDialog.current?.showModal()}
+          >
+            {p.in_stock ? "Available" : "Unavailable"}
+          </button>
           <p>{p.description}</p>
           <p className="meta">
             {p.minutes} min · {p.vegetarian ? "Vegetarian" : "Non-vegetarian"}{" "}
@@ -546,7 +560,7 @@ function ProductPage({ shop }: { shop: Shop }) {
             className="form"
             onSubmit={(e) => {
               e.preventDefault();
-              const line = { productId: p.id, quantity, options, notes };
+              if (!p.in_stock) return;
               shop.setCart((old) =>
                 current?.productId === p.id
                   ? old.map((x, i) => (i === edit ? line : x))
@@ -589,23 +603,60 @@ function ProductPage({ shop }: { shop: Shop }) {
                 onChange={(e) => setNotes(e.target.value)}
               />
             </label>
-            <button className="button" disabled={!p.in_stock}>
-              {p.in_stock
-                ? (edit >= 0 ? "Save changes" : "Add to cart") +
-                  " · " +
-                  currency(
-                    moneyLine(shop.menu, {
-                      productId: p.id,
-                      quantity,
-                      options,
-                      notes,
-                    }),
-                  )
-                : "Currently unavailable"}
-            </button>
+            <div className="inline product-actions">
+              <button className="button" disabled={!p.in_stock}>
+                {p.in_stock
+                  ? (edit >= 0 ? "Save changes" : "Add to cart") +
+                    " · " +
+                    currency(
+                      moneyLine(shop.menu, {
+                        productId: p.id,
+                        quantity,
+                        options,
+                        notes,
+                      }),
+                    )
+                  : "Currently unavailable"}
+              </button>
+              <button
+                type="button"
+                className="button whatsapp-buy"
+                disabled={!p.in_stock || !shop.online}
+                onClick={(event) => {
+                  if (event.currentTarget.form?.reportValidity())
+                    orderDialog.current?.showModal();
+                }}
+              >
+                Buy now
+              </button>
+            </div>
           </form>
         </div>
       </div>
+      <dialog
+        ref={availabilityDialog}
+        className="product-dialog"
+        aria-labelledby="availability-title"
+      >
+        <h2 id="availability-title">
+          {p.in_stock ? "Available to order" : "Currently unavailable"}
+        </h2>
+        <p>
+          {p.in_stock
+            ? `${p.name} is on the menu now.`
+            : `${p.name} is unavailable right now. Browse the menu for another dish.`}
+        </p>
+        <form method="dialog">
+          <button className="button">Back to dish</button>
+        </form>
+      </dialog>
+      <WhatsAppOrder
+        dialog={orderDialog}
+        item={line}
+        name={p.name}
+        options={available}
+        available={Boolean(p.in_stock) && shop.online}
+      />
       {suggested.data?.length ? (
         <>
           <h2>Pairs well with</h2>

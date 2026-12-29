@@ -19,17 +19,57 @@ test("staff route requires login", async ({ page }) => {
   ).toBeVisible();
 });
 
-test("shows a browse-only catalog when the menu API returns HTML", async ({ page }) => {
+test("quotes a takeaway dish before opening WhatsApp with customer details", async ({
+  page,
+}) => {
+  await page.route("https://wa.me/**", (route) =>
+    route.fulfill({ body: "WhatsApp", contentType: "text/plain" }),
+  );
+  await page.goto("/product/crispy-chicken-burger");
+  await page.getByRole("button", { name: "Available", exact: true }).click();
+  await expect(
+    page.getByRole("dialog", { name: "Available to order" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Back to dish" }).click();
+  await page.getByLabel(/Extra cheese/).check();
+  await page.getByRole("button", { name: "Buy now" }).click();
+  await page.getByLabel("Your name").fill("Test Customer");
+  await page.getByLabel("Contact number").fill("0771234567");
+  await page.getByLabel("Preferred pickup time (optional)").fill("6 pm");
+  const quote = page.waitForResponse("**/api/checkout/quote");
+  await page.getByRole("button", { name: "Continue to WhatsApp" }).click();
+  expect((await quote).ok()).toBeTruthy();
+  await page.waitForURL("https://wa.me/94779119797?text=*");
+  const message = new URL(page.url()).searchParams.get("text");
+  expect(message).toContain("Extra cheese");
+  expect(message).toContain("Test Customer");
+  expect(message).toContain("0771234567");
+  expect(message).toContain("6 pm");
+});
+
+test("shows a browse-only catalog when the menu API returns HTML", async ({
+  page,
+}) => {
   await page.route("**/api/menu", (route) =>
-    route.fulfill({ status: 404, contentType: "text/html", body: "<h1>Not found</h1>" }),
+    route.fulfill({
+      status: 404,
+      contentType: "text/html",
+      body: "<h1>Not found</h1>",
+    }),
   );
   await page.goto("/menu");
   await expect(page.getByText("Sample menu.", { exact: false })).toBeVisible();
   await page.getByRole("link", { name: "Burgers", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Crispy Chicken Burger" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Crispy Chicken Burger" }),
+  ).toBeVisible();
   await page.goto("/offers");
-  await expect(page.getByRole("heading", { name: "Chicken Burger Combo" })).toBeVisible();
-  await expect(page.getByRole("button", { name: /add to cart/i })).toHaveCount(0);
+  await expect(
+    page.getByRole("heading", { name: "Chicken Burger Combo" }),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: /add to cart/i })).toHaveCount(
+    0,
+  );
 });
 
 test("shows loading while a slow menu request completes", async ({ page }) => {

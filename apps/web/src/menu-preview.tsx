@@ -1,7 +1,45 @@
 import { useState } from "react";
-import { Utensils } from "lucide-react";
 import { Link } from "react-router-dom";
+import { foodCover } from "./food-cover";
 import catalog from "./menu-preview.json";
+
+const dishId = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+
+export function PreviewDish({ id }: { id: string }) {
+  const group = catalog.find(({ items }) =>
+    items.some((item) => dishId(item.name) === id),
+  );
+  const item = group?.items.find((item) => dishId(item.name) === id);
+  return (
+    <section className="shell section">
+      <Link to="/menu">Back to menu</Link>
+      {group && item ? (
+        <div className="product-layout">
+          <img
+            className="product-image"
+            src={foodCover(group.id, item.image)}
+            alt=""
+          />
+          <div>
+            <h1>{item.name}</h1>
+            {item.description && <p>{item.description}</p>}
+            <p role="status">
+              Sample menu. Live price and availability are unknown.
+            </p>
+            <a
+              className="button whatsapp-buy"
+              href={`https://wa.me/94779119797?text=${encodeURIComponent(`Hello Meridien Cafe, is ${item.name} available for takeaway?`)}`}
+            >
+              Ask on WhatsApp
+            </a>
+          </div>
+        </div>
+      ) : (
+        <p>Dish not found.</p>
+      )}
+    </section>
+  );
+}
 
 export function MenuPreview({
   category,
@@ -72,19 +110,17 @@ export function MenuPreview({
           <h2 id={`preview-${id}`}>{name}</h2>
           <div className="food-grid">
             {items.map((item) => (
-              <article className="food-card" key={item.name}>
-                {item.image ? (
-                  <img src={item.image} alt="" loading="lazy" />
-                ) : (
-                  <div className="food-placeholder" aria-hidden="true">
-                    <Utensils size={26} />
-                  </div>
-                )}
+              <Link
+                className="food-card"
+                key={item.name}
+                to={`/product/${dishId(item.name)}`}
+              >
+                <img src={foodCover(id, item.image)} alt="" loading="lazy" />
                 <div className="food-info">
                   <h3>{item.name}</h3>
                   {item.description && <p>{item.description}</p>}
                 </div>
-              </article>
+              </Link>
             ))}
           </div>
         </section>
