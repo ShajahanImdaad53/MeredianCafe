@@ -38,7 +38,6 @@ customer.get("/menu", async (c) => {
       "SELECT stars,comment,sample FROM reviews WHERE approved=1 ORDER BY created_at DESC LIMIT 8",
     ),
   ]);
-  c.header("Cache-Control", "public, max-age=30");
   return c.json({ categories, products, options, settings, reviews });
 });
 customer.get("/products/:id/suggestions", async (c) => {
