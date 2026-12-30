@@ -410,26 +410,21 @@ function MenuPage({ shop, offers = false }: { shop: Shop; offers?: boolean }) {
         <ErrorText message={shop.loadError} />
         {shop.menu ? (
           <nav className="menu-category-grid" aria-label="Menu categories">
-            {shop.menu.categories.map((cat) => {
-              const photo = shop.menu?.products.find(
-                (item) => item.category_id === cat.id && item.image,
-              )?.image;
-              return (
-                <Link
-                  className="menu-category"
-                  to={"/menu/" + cat.id}
-                  key={cat.id}
-                >
-                  <div className="menu-category-photo">
-                    <img src={foodCover(cat.id, photo)} alt="" loading="lazy" />
-                  </div>
-                  <span>
-                    {cat.name}
-                    <ArrowRight aria-hidden="true" size={17} />
-                  </span>
-                </Link>
-              );
-            })}
+            {shop.menu.categories.map((cat) => (
+              <Link
+                className="menu-category"
+                to={"/menu/" + cat.id}
+                key={cat.id}
+              >
+                <div className="menu-category-photo">
+                  <img src={foodCover(cat.id)} alt="" loading="lazy" />
+                </div>
+                <span>
+                  {cat.name}
+                  <ArrowRight aria-hidden="true" size={17} />
+                </span>
+              </Link>
+            ))}
           </nav>
         ) : (
           !shop.loadError && <Loading />

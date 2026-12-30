@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { executeLocal, literal } from "./local-db.mjs";
+import previewCatalog from "../apps/web/src/menu-preview.json" with { type: "json" };
 const catalog = [
   [
     "Burgers",
@@ -124,14 +125,14 @@ const popular = new Set([
   "chocolate-milkshake",
   "double-cheese-burger",
 ]);
-const photos = {
-  "crispy-chicken-burger": "crispy-burger",
-  "chicken-kottu": "chicken-kottu",
-  "chicken-pizza": "chicken-pizza",
-  "chicken-shawarma": "chicken-shawarma",
-};
-const photoPath = (id) =>
-  photos[id] ? "/images/food/" + photos[id] + ".webp" : "";
+const photos = new Map(
+  previewCatalog.flatMap(({ items }) =>
+    items
+      .filter(({ image }) => image)
+      .map(({ name, image }) => [slug(name), image]),
+  ),
+);
+const photoPath = (id) => photos.get(id) ?? "";
 const food = [];
 let sku = 0;
 function insert(table, columns, values) {
@@ -303,7 +304,7 @@ food.push(
     ],
   ),
 );
-for (const id of Object.keys(photos)) {
+for (const id of photos.keys()) {
   food.push(
     "UPDATE products SET image=" +
       literal(photoPath(id)) +

@@ -12,13 +12,16 @@
       {
         "name": "Double Cheese Burger",
         "description": "Two grilled patties, melted cheese and house sauce.",
-        "popular": true
+        "popular": true,
+        "image": "/images/food/double-cheese-burger.webp"
       },
       {
-        "name": "Spicy Chicken Burger"
+        "name": "Spicy Chicken Burger",
+        "image": "/images/food/spicy-chicken-burger.webp"
       },
       {
-        "name": "Veggie Burger"
+        "name": "Veggie Burger",
+        "image": "/images/food/veggie-burger.webp"
       }
     ]
   },
@@ -33,10 +36,12 @@
         "popular": true
       },
       {
-        "name": "Margherita Pizza"
+        "name": "Margherita Pizza",
+        "image": "/images/food/margherita-pizza.webp"
       },
       {
-        "name": "Spicy BBQ Pizza"
+        "name": "Spicy BBQ Pizza",
+        "image": "/images/food/spicy-bbq-pizza.webp"
       }
     ]
   },
@@ -51,10 +56,12 @@
         "popular": true
       },
       {
-        "name": "Spicy Shawarma"
+        "name": "Spicy Shawarma",
+        "image": "/images/food/spicy-shawarma.webp"
       },
       {
-        "name": "Falafel Shawarma"
+        "name": "Falafel Shawarma",
+        "image": "/images/food/falafel-shawarma.webp"
       }
     ]
   },
@@ -63,13 +70,16 @@
     "name": "Fried Chicken",
     "items": [
       {
-        "name": "Fried Chicken"
+        "name": "Fried Chicken",
+        "image": "/images/food/fried-chicken.webp"
       },
       {
-        "name": "Hot Chicken Wings"
+        "name": "Hot Chicken Wings",
+        "image": "/images/food/hot-chicken-wings.webp"
       },
       {
-        "name": "Crispy Chicken Bucket"
+        "name": "Crispy Chicken Bucket",
+        "image": "/images/food/crispy-chicken-bucket.webp"
       }
     ]
   },
@@ -84,10 +94,12 @@
         "popular": true
       },
       {
-        "name": "Cheese Kottu"
+        "name": "Cheese Kottu",
+        "image": "/images/food/cheese-kottu.webp"
       },
       {
-        "name": "Vegetable Kottu"
+        "name": "Vegetable Kottu",
+        "image": "/images/food/vegetable-kottu.webp"
       }
     ]
   },
@@ -96,13 +108,16 @@
     "name": "Fried Rice",
     "items": [
       {
-        "name": "Chicken Fried Rice"
+        "name": "Chicken Fried Rice",
+        "image": "/images/food/chicken-fried-rice.webp"
       },
       {
-        "name": "Egg Fried Rice"
+        "name": "Egg Fried Rice",
+        "image": "/images/food/egg-fried-rice.webp"
       },
       {
-        "name": "Vegetable Fried Rice"
+        "name": "Vegetable Fried Rice",
+        "image": "/images/food/vegetable-fried-rice.webp"
       }
     ]
   },
@@ -112,32 +127,40 @@
     "items": [
       {
         "name": "Arabian Sandwich",
-        "image": "/images/food/arabian-sandwich.webp"
+        "image": "/images/food/arabian-sandwich.webp",
+        "featured": true
       },
       {
         "name": "Bread Chicken",
-        "image": "/images/food/bread-chicken.webp"
+        "image": "/images/food/bread-chicken.webp",
+        "featured": true
       },
       {
         "name": "Chicken Layer",
-        "image": "/images/food/chicken-layer.webp"
+        "image": "/images/food/chicken-layer.webp",
+        "featured": true
       },
       {
         "name": "French Chicken",
-        "image": "/images/food/french-chicken.webp"
+        "image": "/images/food/french-chicken.webp",
+        "featured": true
       },
       {
         "name": "Naan Chicken",
-        "image": "/images/food/naan-chicken.webp"
+        "image": "/images/food/naan-chicken.webp",
+        "featured": true
       },
       {
-        "name": "Grilled Chicken Sandwich"
+        "name": "Grilled Chicken Sandwich",
+        "image": "/images/food/grilled-chicken-sandwich.webp"
       },
       {
-        "name": "Cheese Toastie"
+        "name": "Cheese Toastie",
+        "image": "/images/food/cheese-toastie.webp"
       },
       {
-        "name": "Tuna Sandwich"
+        "name": "Tuna Sandwich",
+        "image": "/images/food/tuna-sandwich.webp"
       }
     ]
   },
@@ -146,13 +169,16 @@
     "name": "Pasta",
     "items": [
       {
-        "name": "Chicken Alfredo"
+        "name": "Chicken Alfredo",
+        "image": "/images/food/chicken-alfredo.webp"
       },
       {
-        "name": "Tomato Basil Pasta"
+        "name": "Tomato Basil Pasta",
+        "image": "/images/food/tomato-basil-pasta.webp"
       },
       {
-        "name": "Spicy Chicken Pasta"
+        "name": "Spicy Chicken Pasta",
+        "image": "/images/food/spicy-chicken-pasta.webp"
       }
     ]
   },
@@ -161,13 +187,16 @@
     "name": "French Fries",
     "items": [
       {
-        "name": "French Fries"
+        "name": "French Fries",
+        "image": "/images/food/french-fries.webp"
       },
       {
-        "name": "Loaded Cheese Fries"
+        "name": "Loaded Cheese Fries",
+        "image": "/images/food/loaded-cheese-fries.webp"
       },
       {
-        "name": "Chili Garlic Fries"
+        "name": "Chili Garlic Fries",
+        "image": "/images/food/chili-garlic-fries.webp"
       }
     ]
   },
@@ -176,13 +205,16 @@
     "name": "Snacks",
     "items": [
       {
-        "name": "Chicken Samosas"
+        "name": "Chicken Samosas",
+        "image": "/images/food/chicken-samosas.webp"
       },
       {
-        "name": "Onion Rings"
+        "name": "Onion Rings",
+        "image": "/images/food/onion-rings.webp"
       },
       {
-        "name": "Garlic Bread"
+        "name": "Garlic Bread",
+        "image": "/images/food/garlic-bread.webp"
       }
     ]
   },
@@ -191,13 +223,16 @@
     "name": "Desserts",
     "items": [
       {
-        "name": "Chocolate Brownie"
+        "name": "Chocolate Brownie",
+        "image": "/images/food/chocolate-brownie.webp"
       },
       {
-        "name": "Vanilla Sundae"
+        "name": "Vanilla Sundae",
+        "image": "/images/food/vanilla-sundae.webp"
       },
       {
-        "name": "Caramel Pudding"
+        "name": "Caramel Pudding",
+        "image": "/images/food/caramel-pudding.webp"
       }
     ]
   },
@@ -208,13 +243,16 @@
       {
         "name": "Chocolate Milkshake",
         "description": "Chocolate blended with chilled milk and ice cream.",
-        "popular": true
+        "popular": true,
+        "image": "/images/food/chocolate-milkshake.webp"
       },
       {
-        "name": "Vanilla Milkshake"
+        "name": "Vanilla Milkshake",
+        "image": "/images/food/vanilla-milkshake.webp"
       },
       {
-        "name": "Strawberry Milkshake"
+        "name": "Strawberry Milkshake",
+        "image": "/images/food/strawberry-milkshake.webp"
       }
     ]
   },
@@ -223,13 +261,16 @@
     "name": "Juices",
     "items": [
       {
-        "name": "Mango Juice"
+        "name": "Mango Juice",
+        "image": "/images/food/mango-juice.webp"
       },
       {
-        "name": "Lime Juice"
+        "name": "Lime Juice",
+        "image": "/images/food/lime-juice.webp"
       },
       {
-        "name": "Pineapple Juice"
+        "name": "Pineapple Juice",
+        "image": "/images/food/pineapple-juice.webp"
       }
     ]
   },
@@ -238,13 +279,16 @@
     "name": "Soft Drinks",
     "items": [
       {
-        "name": "Cola"
+        "name": "Cola",
+        "image": "/images/food/cola.webp"
       },
       {
-        "name": "Ginger Beer"
+        "name": "Ginger Beer",
+        "image": "/images/food/ginger-beer.webp"
       },
       {
-        "name": "Sparkling Water"
+        "name": "Sparkling Water",
+        "image": "/images/food/sparkling-water.webp"
       }
     ]
   },
@@ -253,13 +297,16 @@
     "name": "Combo Meals",
     "items": [
       {
-        "name": "Chicken Burger Combo"
+        "name": "Chicken Burger Combo",
+        "image": "/images/food/chicken-burger-combo.webp"
       },
       {
-        "name": "Shawarma and Fries"
+        "name": "Shawarma and Fries",
+        "image": "/images/food/shawarma-and-fries.webp"
       },
       {
-        "name": "Kottu Lunch Combo"
+        "name": "Kottu Lunch Combo",
+        "image": "/images/food/kottu-lunch-combo.webp"
       }
     ]
   },
@@ -268,13 +315,16 @@
     "name": "Special Offers",
     "items": [
       {
-        "name": "Weekend Pizza Deal"
+        "name": "Weekend Pizza Deal",
+        "image": "/images/food/weekend-pizza-deal.webp"
       },
       {
-        "name": "Chicken and Fries Deal"
+        "name": "Chicken and Fries Deal",
+        "image": "/images/food/chicken-and-fries-deal.webp"
       },
       {
-        "name": "Double Burger Deal"
+        "name": "Double Burger Deal",
+        "image": "/images/food/double-burger-deal.webp"
       }
     ]
   }

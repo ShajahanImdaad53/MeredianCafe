@@ -6,14 +6,20 @@ import previewCatalog from "./menu-preview.json";
 const catalog: {
   id: string;
   name: string;
-  items: { name: string; image?: string; description?: string; popular?: boolean }[];
+  items: {
+    name: string;
+    image?: string;
+    description?: string;
+    popular?: boolean;
+    featured?: boolean;
+  }[];
 }[] = previewCatalog;
 
 const dishId = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
 
 export const sandwichPreview =
   catalog.find(({ id }) => id === "sandwiches")?.items.flatMap((item) =>
-    item.image ? [{ ...item, id: dishId(item.name) }] : [],
+    item.featured ? [{ ...item, id: dishId(item.name) }] : [],
   ) ?? [];
 
 export function PreviewDish({ id }: { id: string }) {

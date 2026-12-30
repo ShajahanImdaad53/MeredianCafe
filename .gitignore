@@ -7,3 +7,6 @@ dist/
 playwright-report/
 test-results/
 exports/
+
+# Local Netlify folder
+.netlify
