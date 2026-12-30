@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import {
   BrowserRouter,
   Link,
+  NavLink,
   Route,
   Routes,
   useLocation,
@@ -10,6 +11,7 @@ import {
 import {
   ChefHat,
   CircleHelp,
+  House,
   Moon,
   ShoppingBag,
   Sun,
@@ -176,18 +178,22 @@ function App() {
             </div>
           </footer>
           <nav aria-label="Mobile navigation" className="mobile-nav">
-            <Link to="/menu">
+            <NavLink to="/" end>
+              <House size={19} />
+              Home
+            </NavLink>
+            <NavLink to="/menu">
               <Utensils size={18} />
               {copy.menu}
-            </Link>
-            <Link to="/my-orders">
+            </NavLink>
+            <NavLink to="/my-orders">
               <CircleHelp size={18} />
               {copy.orders}
-            </Link>
-            <Link to="/cart">
+            </NavLink>
+            <NavLink to="/cart">
               <ShoppingBag size={18} />
               {copy.cart} · {count}
-            </Link>
+            </NavLink>
           </nav>
         </>
       )}

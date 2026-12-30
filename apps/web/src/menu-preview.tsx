@@ -11,6 +11,11 @@ const catalog: {
 
 const dishId = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
 
+export const sandwichPreview =
+  catalog.find(({ id }) => id === "sandwiches")?.items.flatMap((item) =>
+    item.image ? [{ ...item, id: dishId(item.name) }] : [],
+  ) ?? [];
+
 export function PreviewDish({ id }: { id: string }) {
   const group = catalog.find(({ items }) =>
     items.some((item) => dishId(item.name) === id),
@@ -18,16 +23,16 @@ export function PreviewDish({ id }: { id: string }) {
   const item = group?.items.find((item) => dishId(item.name) === id);
   return (
     <section className="shell section">
-      <Link to="/menu">Back to menu</Link>
+      <Link to="/menu?view=all">Back to menu</Link>
       {group && item ? (
         <div className="product-layout">
           <img
             className="product-image"
             src={foodCover(group.id, item.image)}
-            alt=""
+            alt={item.image ? item.name : ""}
           />
           <div>
-            <h1>{item.name}</h1>
+            <h1 className="product-title">{item.name}</h1>
             {item.description && <p>{item.description}</p>}
             <p role="status">
               Sample menu. Live price and availability are unknown.

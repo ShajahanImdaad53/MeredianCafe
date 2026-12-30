@@ -1,5 +1,5 @@
 import { OnlinePayment } from "./online-payment";
-import { MenuPreview, PreviewDish } from "./menu-preview";
+import { MenuPreview, PreviewDish, sandwichPreview } from "./menu-preview";
 import { foodCover } from "./food-cover";
 import { WhatsAppOrder } from "./whatsapp-order";
 
@@ -117,63 +117,109 @@ function restaurantDetails(menu: Menu | null) {
 function Home({ shop }: { shop: Shop }) {
   const source = shop.menu;
   const details = restaurantDetails(source);
+  const sandwiches = source
+    ? sandwichPreview.flatMap(({ id }) => {
+        const product = source.products.find((item) => item.id === id);
+        return product ? [translated(product, shop.lang)] : [];
+      })
+    : sandwichPreview;
   return (
     <>
-      <section className="hero">
-        <div className="shell hero-grid">
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="hero-copy"
-          >
-            <h1>
-              Fresh food.
-              <br />
-              <em>Great taste.</em>
-            </h1>
-            <p>
-              Better experience. Browse the menu, make it yours, and order for
-              your table or takeaway.
-            </p>
-            <Link className="button" to="/menu">
-              {shop.copy.order} <ArrowRight size={20} />
-            </Link>
-          </motion.div>
-          <div
-            className="hero-photo"
-            aria-label="Golden crispy chicken burger with fries"
-            role="img"
+      <section className="hero shell">
+        <div className="hero-copy">
+          <p className="hero-kicker">Meridien Cafe</p>
+          <h1>A table for <em>good taste.</em></h1>
+          <p className="hero-description">
+            Explore our sandwiches, burgers and more for dine-in or takeaway.
+          </p>
+          <Link className="button" to="/menu?view=all">
+            View full menu <ArrowRight size={19} aria-hidden="true" />
+          </Link>
+        </div>
+        <div className="hero-photos">
+          <img
+            className="hero-main-photo"
+            src="/images/food/chicken-layer.webp"
+            alt="Chicken Layer sandwich with lettuce and a side of sauce"
+            fetchPriority="high"
+          />
+          <img
+            className="hero-side-photo"
+            src="/images/food/arabian-sandwich.webp"
+            alt="Arabian Sandwich served as a wrap"
           />
         </div>
       </section>
-      <section className="shell section">
-        <div className="section-head">
-          <h2>Find your favourite</h2>
-          <Link to="/menu">
-            Full menu <ArrowRight size={17} />
-          </Link>
-        </div>
-        <div className="chips">
-          {source?.categories.slice(0, 8).map((cat) => (
-            <Link to={"/menu/" + cat.id} key={cat.id}>
-              {cat.name}
+      {sandwiches.length > 0 && (
+        <section
+          className="shell home-sandwiches"
+          aria-labelledby="home-sandwiches"
+        >
+          <div className="section-head">
+            <h2 id="home-sandwiches">Cafe sandwiches</h2>
+            <Link to="/menu/sandwiches">
+              View sandwiches <ArrowRight size={16} aria-hidden="true" />
             </Link>
-          ))}
-        </div>
-        <h2>Popular picks</h2>
-        <ErrorText message={shop.loadError} />
+          </div>
+          <div className="home-sandwich-grid">
+            {sandwiches.map((dish) => (
+              <Link
+                key={dish.id}
+                className="home-sandwich"
+                to={`/product/${dish.id}`}
+              >
+                <img
+                  src={foodCover("sandwiches", dish.image)}
+                  alt=""
+                  loading="lazy"
+                />
+                <div className="home-sandwich-info">
+                  <h3>{dish.name}</h3>
+                  {"price" in dish && (
+                    <span>
+                      {currency(dish.sale_price ?? dish.price)}
+                    </span>
+                  )}
+                  <ArrowRight size={16} aria-hidden="true" />
+                </div>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+      <section className="shell section">
+        {source?.categories.length ? (
+          <>
+            <div className="section-head">
+              <h2>Browse by category</h2>
+              <Link to="/menu">
+                Full menu <ArrowRight size={17} />
+              </Link>
+            </div>
+            <div className="chips">
+              {source.categories.slice(0, 8).map((cat) => (
+                <Link to={"/menu/" + cat.id} key={cat.id}>
+                  {cat.name}
+                </Link>
+              ))}
+            </div>
+          </>
+        ) : null}
         {source ? (
-          <Grid
-            items={source.products
-              .filter((x) => x.bestseller)
-              .sort(
-                (a, b) =>
-                  Number(b.id === "crispy-chicken-burger") -
-                  Number(a.id === "crispy-chicken-burger"),
-              )
-              .slice(0, 4)
-              .map((p) => translated(p, shop.lang))}
-          />
+          <>
+            <h2>Popular picks</h2>
+            <Grid
+              items={source.products
+                .filter((x) => x.bestseller)
+                .sort(
+                  (a, b) =>
+                    Number(b.id === "crispy-chicken-burger") -
+                    Number(a.id === "crispy-chicken-burger"),
+                )
+                .slice(0, 4)
+                .map((p) => translated(p, shop.lang))}
+            />
+          </>
         ) : (
           !shop.loadError && <Loading />
         )}
@@ -530,26 +576,31 @@ function ProductPage({ shop }: { shop: Shop }) {
   }
   return (
     <section className="shell section">
-      <Link to="/menu">← Back to menu</Link>
+      <Link to="/menu?view=all">← Back to menu</Link>
       <div className="product-layout">
         <div>
           <img
             className="product-image"
             src={foodCover(p.category_id, p.image)}
-            alt=""
+            alt={p.image ? p.name : ""}
           />
         </div>
         <div>
-          <h1>{p.name}</h1>
-          <button
-            type="button"
-            className="availability-pill"
-            data-available={Boolean(p.in_stock)}
-            onClick={() => availabilityDialog.current?.showModal()}
-          >
-            {p.in_stock ? "Available" : "Unavailable"}
-          </button>
-          <p>{p.description}</p>
+          <h1 className="product-title">{p.name}</h1>
+          <div className="product-summary">
+            <strong className="product-price">
+              {currency(p.sale_price ?? p.price)}
+            </strong>
+            <button
+              type="button"
+              className="availability-pill"
+              data-available={Boolean(p.in_stock)}
+              onClick={() => availabilityDialog.current?.showModal()}
+            >
+              {p.in_stock ? "Available" : "Unavailable"}
+            </button>
+          </div>
+          {p.description && <p>{p.description}</p>}
           <p className="meta">
             {p.minutes} min · {p.vegetarian ? "Vegetarian" : "Non-vegetarian"}{" "}
             {p.portion && "· " + p.portion} {p.spice && "· " + p.spice}
@@ -616,7 +667,7 @@ function ProductPage({ shop }: { shop: Shop }) {
                         notes,
                       }),
                     )
-                  : "Currently unavailable"}
+                  : "Add to cart"}
               </button>
               <button
                 type="button"
