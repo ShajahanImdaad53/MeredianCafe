@@ -111,6 +111,26 @@
     "name": "Sandwiches",
     "items": [
       {
+        "name": "Arabian Sandwich",
+        "image": "/images/food/arabian-sandwich.webp"
+      },
+      {
+        "name": "Bread Chicken",
+        "image": "/images/food/bread-chicken.webp"
+      },
+      {
+        "name": "Chicken Layer",
+        "image": "/images/food/chicken-layer.webp"
+      },
+      {
+        "name": "French Chicken",
+        "image": "/images/food/french-chicken.webp"
+      },
+      {
+        "name": "Naan Chicken",
+        "image": "/images/food/naan-chicken.webp"
+      },
+      {
         "name": "Grilled Chicken Sandwich"
       },
       {

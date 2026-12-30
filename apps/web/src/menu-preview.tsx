@@ -1,7 +1,13 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { foodCover } from "./food-cover";
-import catalog from "./menu-preview.json";
+import previewCatalog from "./menu-preview.json";
+
+const catalog: {
+  id: string;
+  name: string;
+  items: { name: string; image?: string; description?: string; popular?: boolean }[];
+}[] = previewCatalog;
 
 const dishId = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
 

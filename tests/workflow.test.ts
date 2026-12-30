@@ -220,7 +220,9 @@ it("takes a QR order through kitchen, floor, cashier and private receipt", async
   expect(
     (await guest("/table/join", { qr, code: session.data.code })).status,
   ).toBe(200);
-  expect((await guest("/menu")).data.products[0].price).toBe(100000);
+  expect((await guest("/menu")).data.products).toContainEqual(
+    expect.objectContaining({ id: "burger", price: 100000 }),
+  );
   expect((await guest("/products/burger/suggestions")).status).toBe(200);
   const order = {
     key: crypto.randomUUID(),
@@ -353,7 +355,9 @@ it("preserves stock and records history when a cashier cancels once", async () =
     items: [{ productId: "burger", quantity: 3, options: [], notes: "" }],
   });
   expect(created.status).toBe(201);
-  expect((await guest("/menu")).data.products[0].in_stock).toBe(0);
+  expect((await guest("/menu")).data.products).toContainEqual(
+    expect.objectContaining({ id: "burger", in_stock: 0 }),
+  );
   const path = "/staff/orders/" + created.data.id + "/status";
   expect((await cashier(path, { status: "cancelled" })).status).toBe(200);
   expect((await cashier(path, { status: "cancelled" })).status).toBe(200);
