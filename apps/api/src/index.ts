@@ -15,11 +15,12 @@ import {
   now,
   sql,
   staff,
+  staffPasswordHash,
   text,
   tokenKey,
   audit,
 } from "./core";
-import { equal, passwordHash, random } from "./security";
+import { equal, random } from "./security";
 import { customer } from "./customer";
 import { operations } from "./operations";
 import { admin } from "./admin";
@@ -165,7 +166,7 @@ app.post("/api/auth/login", async (c) => {
   const stored =
     user?.password || "00000000000000000000000000000000:" + "0".repeat(64);
   if (
-    !equal(await passwordHash(password, stored.split(":")[0]), stored) ||
+    !equal(await staffPasswordHash(c, password, stored.split(":")[0]), stored) ||
     !user
   )
     fail(401, "Invalid username or password.");
@@ -198,14 +199,14 @@ app.post("/api/auth/password", async (c) => {
   ).first<string>("password");
   if (
     !hash ||
-    !equal(await passwordHash(body.current, hash.split(":")[0]), hash)
+    !equal(await staffPasswordHash(c, body.current, hash.split(":")[0]), hash)
   )
     fail(403, "Current password does not match.");
   await c.env.DB.batch([
     sql(
       c,
       "UPDATE users SET password=? WHERE id=? AND password=? AND firebase_uid IS NULL",
-      await passwordHash(body.replacement),
+      await staffPasswordHash(c, body.replacement),
       user.id,
       hash,
     ),

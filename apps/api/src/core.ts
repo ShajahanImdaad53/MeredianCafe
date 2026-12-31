@@ -2,7 +2,7 @@ import type { Context } from "hono";
 import { getCookie, setCookie } from "hono/cookie";
 import { HTTPException } from "hono/http-exception";
 import { z } from "zod";
-import { digest, random } from "./security";
+import { digest, passwordHash, random } from "./security";
 export type Role =
   "owner" | "admin" | "manager" | "kitchen" | "waiter" | "cashier";
 export type Staff = { id: string; username: string; role: Role };
@@ -13,6 +13,7 @@ export type Env = {
     APP_ENV: string;
     PUBLIC_BASE_URL: string;
     SESSION_SECRET?: string;
+    STAFF_HASH_SECRET?: string;
     FIREBASE_WEB_API_KEY?: string;
     PAYHERE_MERCHANT_ID?: string;
     PAYHERE_MERCHANT_SECRET?: string;
@@ -30,6 +31,45 @@ export function fail(
   message: string,
 ): never {
   throw new HTTPException(status, { message });
+}
+export async function staffPasswordHash(
+  c: Ctx,
+  password: string,
+  salt = random(16),
+) {
+  const secret = c.env.STAFF_HASH_SECRET?.trim();
+  if (!secret) return passwordHash(password, salt);
+  const url = new URL(
+    "/.netlify/functions/staff-password-hash",
+    c.env.PUBLIC_BASE_URL,
+  );
+  const response = await fetch(url, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${secret}`,
+      "Content-Type": "application/json",
+      "User-Agent": "Meredien-Cafe-Worker/1.0",
+    },
+    body: JSON.stringify({ password, salt }),
+    redirect: "manual",
+    signal: AbortSignal.timeout(8000),
+  }).catch((error: unknown) => {
+    const reason = error instanceof Error
+      ? error.message.replaceAll(secret, "[redacted]").slice(0, 160)
+      : "Unknown error";
+    console.error("Staff password function network failure", reason);
+    return null;
+  });
+  if (!response?.ok) {
+    console.error("Staff password function request failed", response?.status);
+    fail(503, "Staff password service is temporarily unavailable.");
+  }
+  const result = await response.json<{ hash?: string }>().catch(() => null);
+  if (typeof result?.hash !== "string" || !/^[a-f0-9]{64}$/.test(result.hash)) {
+    console.error("Staff password function returned an invalid response");
+    fail(503, "Staff password service is temporarily unavailable.");
+  }
+  return salt + ":" + result.hash;
 }
 export function sql(c: Ctx, query: string, ...args: unknown[]) {
   return c.env.DB.prepare(query).bind(...args);

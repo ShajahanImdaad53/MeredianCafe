@@ -12,10 +12,11 @@ import {
   rows,
   sql,
   staff,
+  staffPasswordHash,
   text,
 } from "./core";
 import { csvCell } from "./domain";
-import { passwordHash, random } from "./security";
+import { random } from "./security";
 
 export const admin = new Hono<Env>();
 admin.use("*", async (c, next) => {
@@ -325,7 +326,7 @@ admin.put("/employees/:id", async (c) => {
   )
     fail(403, "This account is protected.");
   if (!user && !password) fail(422, "A new account requires a password.");
-  const hash = password ? await passwordHash(password) : null;
+  const hash = password ? await staffPasswordHash(c, password) : null;
   await c.env.DB.batch([
     user
       ? sql(

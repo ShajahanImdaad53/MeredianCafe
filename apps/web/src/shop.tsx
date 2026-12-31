@@ -1,6 +1,15 @@
 import { OnlinePayment } from "./online-payment";
-import { MenuPreview, PreviewDish, sandwichPreview } from "./menu-preview";
+import {
+  isCustomerDish,
+  MenuPreview,
+  PreviewDish,
+  PreviewProductGrid,
+  previewProducts,
+  sandwichPreview,
+} from "./menu-preview";
 import { foodCover } from "./food-cover";
+import { CategoryPhoto, DishPhoto, ProductPhotos } from "./catalog-photos";
+import { HomeFeature } from "./home-feature";
 import { WhatsAppOrder } from "./whatsapp-order";
 
 import {
@@ -64,8 +73,8 @@ export function Loading() {
 function Tile({ item }: { item: Product }) {
   return (
     <Link to={"/product/" + item.id} className="food-card">
-      <img
-        src={foodCover(item.category_id, item.image)}
+      <DishPhoto
+        dish={item}
         alt=""
         loading="lazy"
       />
@@ -117,6 +126,8 @@ function restaurantDetails(menu: Menu | null) {
 function Home({ shop }: { shop: Shop }) {
   const source = shop.menu;
   const details = restaurantDetails(source);
+  const liveProducts = source?.products.filter(isCustomerDish) ?? [];
+  const liveIds = new Set(liveProducts.map(({ id }) => id));
   const sandwiches = source
     ? sandwichPreview.flatMap(({ id }) => {
         const product = source.products.find((item) => item.id === id);
@@ -136,19 +147,12 @@ function Home({ shop }: { shop: Shop }) {
             View full menu <ArrowRight size={19} aria-hidden="true" />
           </Link>
         </div>
-        <div className="hero-photos">
-          <img
-            className="hero-main-photo"
-            src="/images/food/chicken-layer.webp"
-            alt="Chicken Layer sandwich with lettuce and a side of sauce"
-            fetchPriority="high"
-          />
-          <img
-            className="hero-side-photo"
-            src="/images/food/arabian-sandwich.webp"
-            alt="Arabian Sandwich served as a wrap"
-          />
-        </div>
+        <HomeFeature
+          products={[
+            ...liveProducts.map((product) => translated(product, shop.lang)),
+            ...previewProducts.filter(({ id }) => !liveIds.has(id)),
+          ]}
+        />
       </section>
       {sandwiches.length > 0 && (
         <section
@@ -168,8 +172,8 @@ function Home({ shop }: { shop: Shop }) {
                 className="home-sandwich"
                 to={`/product/${dish.id}`}
               >
-                <img
-                  src={foodCover("sandwiches", dish.image)}
+                <DishPhoto
+                  dish={{ ...dish, category_id: "sandwiches" }}
                   alt=""
                   loading="lazy"
                 />
@@ -197,7 +201,7 @@ function Home({ shop }: { shop: Shop }) {
               </Link>
             </div>
             <div className="chips">
-              {source.categories.slice(0, 8).map((cat) => (
+              {source.categories.filter(({ id }) => id !== "pizza").slice(0, 8).map((cat) => (
                 <Link to={"/menu/" + cat.id} key={cat.id}>
                   {cat.name}
                 </Link>
@@ -209,7 +213,7 @@ function Home({ shop }: { shop: Shop }) {
           <>
             <h2>Popular picks</h2>
             <Grid
-              items={source.products
+              items={liveProducts
                 .filter((x) => x.bestseller)
                 .sort(
                   (a, b) =>
@@ -366,7 +370,19 @@ function MenuPage({ shop, offers = false }: { shop: Shop; offers?: boolean }) {
   }
   const browseCategories =
     !category && !offers && !params.has("view") && !params.has("table");
+  const categories = shop.menu?.categories.filter(({ id }) => id !== "pizza") ?? [];
+  const liveIds = new Set(shop.menu?.products.map(({ id }) => id));
+  const unpricedProducts = !available && !limit && sort === "featured"
+    ? previewProducts.filter((item) =>
+        !liveIds.has(item.id) &&
+        (!category || item.category_id === category) &&
+        (!popular || item.popular) &&
+        (!offers || ["combo-meals", "special-offers"].includes(item.category_id)) &&
+        item.name.toLowerCase().includes(search.trim().toLowerCase()),
+      )
+    : [];
   const products = (shop.menu?.products || [])
+    .filter(isCustomerDish)
     .map((p) => translated(p, shop.lang))
     .filter(
       (p) =>
@@ -410,7 +426,7 @@ function MenuPage({ shop, offers = false }: { shop: Shop; offers?: boolean }) {
         <ErrorText message={shop.loadError} />
         {shop.menu ? (
           <nav className="menu-category-grid" aria-label="Menu categories">
-            {shop.menu.categories.map((cat) => (
+            {categories.map((cat) => (
               <Link
                 className="menu-category"
                 to={"/menu/" + cat.id}
@@ -442,6 +458,7 @@ function MenuPage({ shop, offers = false }: { shop: Shop; offers?: boolean }) {
             : shop.menu?.categories.find((c) => c.id === category)?.name ||
               shop.copy.menu}
       </h1>
+      <CategoryPhoto category={category} />
       <TableJoin online={shop.online} />
       <ErrorText message={shop.loadError} />
       {shop.menu ? (
@@ -454,7 +471,7 @@ function MenuPage({ shop, offers = false }: { shop: Shop; offers?: boolean }) {
             >
               All dishes
             </Link>
-            {shop.menu.categories.map((cat) => (
+            {categories.map((cat) => (
               <Link
                 className={category === cat.id ? "selected" : ""}
                 key={cat.id}
@@ -501,7 +518,16 @@ function MenuPage({ shop, offers = false }: { shop: Shop; offers?: boolean }) {
               Available only
             </label>
           </div>
-          <Grid items={products} />
+          {(products.length > 0 || unpricedProducts.length === 0) && (
+            <Grid items={products} />
+          )}
+          {unpricedProducts.length > 0 && (
+            <section aria-labelledby="menu-preview-heading">
+              <h2 id="menu-preview-heading">More dishes to browse</h2>
+              <p>Ask the cafe for current prices and availability.</p>
+              <PreviewProductGrid items={unpricedProducts} />
+            </section>
+          )}
         </>
       ) : (
         !shop.loadError && <Loading />
@@ -536,8 +562,8 @@ function ProductPage({ shop }: { shop: Shop }) {
   const [notes, setNotes] = useState(current?.notes ?? "");
   const availabilityDialog = useRef<HTMLDialogElement>(null);
   const orderDialog = useRef<HTMLDialogElement>(null);
-  const product = shop.menu?.products.find((x) => x.id === productId);
-  if (!shop.menu && shop.loadError && productId)
+  const product = shop.menu?.products.find((x) => x.id === productId && isCustomerDish(x));
+  if (productId && ((!shop.menu && shop.loadError) || (shop.menu && !product && query.has("preview"))))
     return <PreviewDish id={productId} />;
   if (!product)
     return (
@@ -574,11 +600,12 @@ function ProductPage({ shop }: { shop: Shop }) {
       <Link to="/menu?view=all">← Back to menu</Link>
       <div className="product-layout">
         <div>
-          <img
+          <DishPhoto
             className="product-image"
-            src={foodCover(p.category_id, p.image)}
-            alt={p.image ? p.name : ""}
+            dish={p}
+            alt={p.name}
           />
+          <ProductPhotos id={p.id} />
         </div>
         <div>
           <h1 className="product-title">{p.name}</h1>
@@ -709,7 +736,7 @@ function ProductPage({ shop }: { shop: Shop }) {
           <Grid
             items={suggested.data.flatMap((id) => {
               const item = shop.menu?.products.find((x) => x.id === id);
-              return item ? [translated(item, shop.lang)] : [];
+              return item && isCustomerDish(item) ? [translated(item, shop.lang)] : [];
             })}
           />
         </>

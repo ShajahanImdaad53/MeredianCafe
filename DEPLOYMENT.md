@@ -11,7 +11,7 @@
 
 Check `/api/health` and `/api/menu` on both the Worker origin and the Netlify hostname. Both endpoints should return JSON on both hosts. If the Worker responds correctly and Netlify returns HTML, confirm the published deploy ran `npm run build:netlify` with `MEREDIAN_WORKER_URL` set and included the generated `_redirects` file. For menu details to appear, create and activate the restaurant's real categories and products in staff administration. The D1 migrations initialize the schema and settings. Sample catalog data is available through the local seed only.
 
-Cloudflare holds `SESSION_SECRET` and the optional `FIREBASE_WEB_API_KEY`. The Netlify build only needs the public Worker URL. See [Netlify rewrites and proxies](https://docs.netlify.com/manage/routing/redirects/rewrites-proxies/).
+Cloudflare holds `SESSION_SECRET` and the optional `FIREBASE_WEB_API_KEY`. The Netlify build needs the public Worker URL. For staff username/password sign-in on the Netlify-hosted site, set the same independently generated `STAFF_HASH_SECRET` in production Wrangler secrets and the Netlify function runtime environment. Keep this value out of build output and source control. The Worker delegates PBKDF2 computation to the authenticated Netlify function and manages credential checks, sessions and roles. Verify staff sign-in after any change to the secret. See [Netlify rewrites and proxies](https://docs.netlify.com/manage/routing/redirects/rewrites-proxies/).
 
 If `MEREDIAN_WORKER_URL` is unset, Netlify can publish a browse-only storefront. Menu and Offers display the labeled sample catalog with the restaurant's bundled images. Set the Worker URL and trigger a new build to enable live prices, orders, and staff access.
 

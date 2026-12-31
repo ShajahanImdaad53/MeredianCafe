@@ -182,7 +182,7 @@ function App() {
               <House size={19} />
               Home
             </NavLink>
-            <NavLink to="/menu">
+            <NavLink to="/menu?view=all">
               <Utensils size={18} />
               {copy.menu}
             </NavLink>

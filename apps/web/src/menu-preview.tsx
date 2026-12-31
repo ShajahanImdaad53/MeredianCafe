@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { foodCover } from "./food-cover";
+import { CategoryPhoto, DishPhoto, ProductPhotos } from "./catalog-photos";
 import previewCatalog from "./menu-preview.json";
 
 const catalog: {
@@ -17,26 +17,52 @@ const catalog: {
 
 const dishId = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
 
+export function isCustomerDish(dish: { category_id: string; id: string }) {
+  return dish.category_id !== "pizza" && dish.id !== "weekend-pizza-deal";
+}
+
+export const previewProducts = catalog
+  .flatMap(({ id, items }) =>
+    items.map((item) => ({ ...item, id: dishId(item.name), category_id: id })),
+  )
+  .filter(isCustomerDish);
+
+export function PreviewProductGrid({ items }: { items: typeof previewProducts }) {
+  return (
+    <div className="food-grid">
+      {items.map((item) => (
+        <Link className="food-card" key={item.id} to={`/product/${item.id}?preview=1`}>
+          <DishPhoto dish={item} alt="" loading="lazy" />
+          <div className="food-info">
+            <h3>{item.name}</h3>
+            {item.description && <p>{item.description}</p>}
+          </div>
+        </Link>
+      ))}
+    </div>
+  );
+}
+
 export const sandwichPreview =
   catalog.find(({ id }) => id === "sandwiches")?.items.flatMap((item) =>
     item.featured ? [{ ...item, id: dishId(item.name) }] : [],
   ) ?? [];
 
 export function PreviewDish({ id }: { id: string }) {
-  const group = catalog.find(({ items }) =>
-    items.some((item) => dishId(item.name) === id),
-  );
-  const item = group?.items.find((item) => dishId(item.name) === id);
+  const item = previewProducts.find((product) => product.id === id);
   return (
     <section className="shell section">
       <Link to="/menu?view=all">Back to menu</Link>
-      {group && item ? (
+      {item ? (
         <div className="product-layout">
-          <img
-            className="product-image"
-            src={foodCover(group.id, item.image)}
-            alt={item.image ? item.name : ""}
-          />
+          <div>
+            <DishPhoto
+              className="product-image"
+              dish={item}
+              alt={item.name}
+            />
+            <ProductPhotos id={id} />
+          </div>
           <div>
             <h1 className="product-title">{item.name}</h1>
             {item.description && <p>{item.description}</p>}
@@ -70,6 +96,7 @@ export function MenuPreview({
   const [search, setSearch] = useState("");
   const query = search.trim().toLowerCase();
   const groups = catalog
+    .filter(({ id }) => id !== "pizza")
     .filter(({ id }) =>
       offers
         ? ["combo-meals", "special-offers"].includes(id)
@@ -77,8 +104,9 @@ export function MenuPreview({
     )
     .map((group) => ({
       ...group,
-      items: group.items.filter(
+      items: previewProducts.filter(
         (item) =>
+          item.category_id === group.id &&
           (!popular || item.popular) && item.name.toLowerCase().includes(query),
       ),
     }))
@@ -103,6 +131,7 @@ export function MenuPreview({
           />
         </label>
       </header>
+      <CategoryPhoto category={category} />
       <nav className="chips" aria-label="Menu collections">
         <Link to="/menu">All dishes</Link>
         <Link to="/menu?view=popular">Popular</Link>
@@ -110,7 +139,7 @@ export function MenuPreview({
       </nav>
       {!offers && !popular && (
         <nav className="chips" aria-label="Menu categories">
-          {catalog.map(({ id, name }) => (
+          {catalog.filter(({ id }) => id !== "pizza").map(({ id, name }) => (
             <Link
               key={id}
               to={`/menu/${id}`}
@@ -125,21 +154,7 @@ export function MenuPreview({
       {groups.map(({ id, name, items }) => (
         <section key={id} aria-labelledby={`preview-${id}`}>
           <h2 id={`preview-${id}`}>{name}</h2>
-          <div className="food-grid">
-            {items.map((item) => (
-              <Link
-                className="food-card"
-                key={item.name}
-                to={`/product/${dishId(item.name)}`}
-              >
-                <img src={foodCover(id, item.image)} alt="" loading="lazy" />
-                <div className="food-info">
-                  <h3>{item.name}</h3>
-                  {item.description && <p>{item.description}</p>}
-                </div>
-              </Link>
-            ))}
-          </div>
+          <PreviewProductGrid items={items} />
         </section>
       ))}
     </section>

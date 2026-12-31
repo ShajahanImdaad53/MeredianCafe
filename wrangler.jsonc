@@ -45,7 +45,8 @@
     },
     "production": {
       "name": "meredian-cafe-production",
-      "workers_dev": false,
+      "workers_dev": true,
+      "preview_urls": false,
       "assets": {
         "directory": "apps/web/dist",
         "binding": "ASSETS",
@@ -54,14 +55,14 @@
       },
       "vars": {
         "APP_ENV": "production",
-        "PUBLIC_BASE_URL": "https://configure.invalid",
+        "PUBLIC_BASE_URL": "https://meredien.netlify.app",
         "ENABLE_ONLINE_PAYMENTS": "false",
       },
       "d1_databases": [
         {
           "binding": "DB",
           "database_name": "meredian-production",
-          "database_id": "00000000-0000-4000-8000-000000000003",
+          "database_id": "f18349f6-26cb-45bd-a20c-1e2dfca46d55",
           "migrations_dir": "database/migrations",
         },
       ],

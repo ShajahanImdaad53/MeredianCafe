@@ -80,6 +80,22 @@
       {
         "name": "Crispy Chicken Bucket",
         "image": "/images/food/crispy-chicken-bucket.webp"
+      },
+      {
+        "name": "Crispy Chicken Small",
+        "image": "/images/food/crispy-chicken-small.webp"
+      },
+      {
+        "name": "Crispy Chicken Medium",
+        "image": "/images/food/crispy-chicken-medium.webp"
+      },
+      {
+        "name": "Crispy Chicken Large",
+        "image": "/images/food/fried-chicken-cafe.webp"
+      },
+      {
+        "name": "Crispy Wings",
+        "image": "/images/covers/crispy-wings-cafe.webp"
       }
     ]
   },
@@ -108,8 +124,12 @@
     "name": "Fried Rice",
     "items": [
       {
+        "name": "Special Nasi Goreng",
+        "image": "/images/covers/special-naasi.webp"
+      },
+      {
         "name": "Chicken Fried Rice",
-        "image": "/images/food/chicken-fried-rice.webp"
+        "image": "/images/food/chicken-fried-rice-cafe.webp"
       },
       {
         "name": "Egg Fried Rice",
@@ -188,7 +208,7 @@
     "items": [
       {
         "name": "French Fries",
-        "image": "/images/food/french-fries.webp"
+        "image": "/images/food/french-fries-cafe.webp"
       },
       {
         "name": "Loaded Cheese Fries",
