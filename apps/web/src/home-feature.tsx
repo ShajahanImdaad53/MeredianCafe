@@ -20,7 +20,7 @@ export function HomeFeature({ products }: { products: MenuItem[] }) {
       id: specialId,
       name: "Special Nasi Goreng",
       category_id: "fried-rice",
-      image: "/images/covers/special-naasi.webp",
+      image: special?.image || "/images/covers/special-naasi.webp",
       href: special ? `/product/${special.id}?preview=1` : undefined,
     },
     ...products

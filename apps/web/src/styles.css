@@ -865,6 +865,10 @@ footer nav a {
 .admin-content > .form {
   margin-top: 1rem;
 }
+.admin-product-photo {
+  object-fit: cover;
+  border-radius: 0.35rem;
+}
 .table-wrap {
   overflow-x: auto;
   margin-top: 1rem;

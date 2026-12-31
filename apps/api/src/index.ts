@@ -223,13 +223,20 @@ app.route("/api/admin", admin);
 app.get("/api/images/:key", async (c) => {
   const key = c.req.param("key");
   if (!/^[a-f0-9]+\.(jpg|png|webp)$/.test(key)) fail(404, "Image not found.");
+  const stored = await sql(c, "SELECT content_type, body FROM product_images WHERE key=?", key)
+    .first<{ content_type: string; body: number[] }>();
+  if (stored) {
+    c.header("Cache-Control", "public, max-age=86400");
+    c.header("Content-Type", stored.content_type);
+    return c.body(new Uint8Array(stored.body));
+  }
   const image = await c.env.IMAGES?.get(key);
   if (!image) fail(404, "Image not found.");
+  c.header("Cache-Control", "public, max-age=86400");
   c.header(
     "Content-Type",
     image.httpMetadata?.contentType || "application/octet-stream",
   );
-  c.header("Cache-Control", "public, max-age=86400");
   return c.body(image.body);
 });
 app.get("/api/*", (c) => c.json({ error: "Endpoint not found." }, 404));

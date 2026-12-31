@@ -18,8 +18,11 @@ type Statement = {
 const binding = {
   prepare(query: string) {
     return {
-      bind(...params: SQLInputValue[]): Statement {
+      bind(...values: (SQLInputValue | ArrayBuffer)[]): Statement {
         const statement = db.prepare(query);
+        const params = values.map((value) =>
+          value instanceof ArrayBuffer ? new Uint8Array(value) : value,
+        );
         return {
           async all() {
             return { results: statement.all(...params) };
@@ -55,17 +58,17 @@ function browser(firebaseKey?: string) {
   return async (
     path: string,
     body?: unknown,
-    options: { method?: string; origin?: string } = {},
+    options: { method?: string; origin?: string; image?: boolean; raw?: boolean } = {},
   ) => {
     const response = await worker.fetch(
       new Request(origin + "/api" + path, {
         method: options.method || (body === undefined ? "GET" : "POST"),
         headers: {
           Origin: options.origin ?? origin,
-          "Content-Type": "application/json",
+          "Content-Type": options.image ? "image/webp" : "application/json",
           Cookie: [...cookies.values()].join("; "),
         },
-        body: body === undefined ? undefined : JSON.stringify(body),
+        body: options.image ? (body as Blob) : body === undefined ? undefined : JSON.stringify(body),
       }),
       {
         DB: binding as unknown as D1Database,
@@ -78,7 +81,10 @@ function browser(firebaseKey?: string) {
       const cookie = item.split(";")[0];
       cookies.set(cookie.split("=")[0], cookie);
     }
-    return { status: response.status, data: JSON.parse(await response.text()) };
+    return {
+      status: response.status,
+      data: options.raw ? await response.blob() : JSON.parse(await response.text()),
+    };
   };
 }
 beforeEach(async () => {
@@ -107,6 +113,30 @@ beforeEach(async () => {
 afterEach(() => {
   vi.unstubAllGlobals();
   db.close();
+});
+
+it("publishes an admin's replacement photo, prices and availability to the live menu", async () => {
+  const owner = browser();
+  const guest = browser();
+  await owner("/auth/login", { username: "owner", password });
+  const bytes = readFileSync("apps/web/public/images/food/crispy-burger.webp");
+  const file = new Blob([new Uint8Array(bytes)], { type: "image/webp" });
+  expect((await guest("/admin/images", file, { image: true })).status).toBe(401);
+  const uploaded = await owner("/admin/images", file, { image: true });
+  expect(uploaded.status).toBe(201);
+  const { path } = uploaded.data;
+  const saved = await guest(path.slice(4), undefined, { raw: true });
+  expect(saved.status).toBe(200);
+  expect(saved.data.type).toBe("image/webp");
+  expect(Buffer.from(await saved.data.arrayBuffer())).toEqual(bytes);
+
+  const { data: products } = await owner("/admin/products");
+  const burger = products.find((product: { id: string }) => product.id === "burger");
+  const changes = { image: path, price: 115050, sale_price: 110000, available: 0 };
+  expect((await owner("/admin/products/burger", { ...burger, ...changes }, { method: "PUT" })).status).toBe(200);
+  expect((await guest("/menu")).data.products).toContainEqual(
+    expect.objectContaining({ id: "burger", ...changes, in_stock: 0 }),
+  );
 });
 
 it("reports the Worker unavailable when restaurant settings are missing", async () => {

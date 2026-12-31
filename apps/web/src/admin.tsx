@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   Bar,
@@ -11,6 +11,7 @@ import {
 } from "recharts";
 import { api, currency, title, useData, type Order } from "./data";
 import { ErrorText, Loading, OrderItems } from "./shop";
+import { DishPhoto } from "./catalog-photos";
 
 type RecordData = Record<string, string | number | null>;
 type Field = [
@@ -191,8 +192,28 @@ function Management({ section }: { section: string }) {
   const [selected, select] = useState<RecordData | null>(null);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
-  const [uploaded, setUploaded] = useState("");
-  const list = Array.isArray(data) ? data : [];
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState("");
+  const [query, setQuery] = useState("");
+  const editor = useRef<HTMLFormElement>(null);
+  const products = section === "products";
+  const search = query.trim().toLowerCase();
+  const list = (Array.isArray(data) ? data : []).filter(
+    (item) =>
+      !products ||
+      [item.name, item.sku, item.id, item.category_id].some((value) =>
+        String(value ?? "").toLowerCase().includes(search),
+      ),
+  );
+  useEffect(() => {
+    if (!imageFile) return;
+    const preview = URL.createObjectURL(imageFile);
+    setImagePreview(preview);
+    return () => URL.revokeObjectURL(preview);
+  }, [imageFile]);
+  useEffect(() => {
+    if (products && selected) editor.current?.scrollIntoView({ block: "start" });
+  }, [products, selected]);
   const details =
     settings && data && !Array.isArray(data)
       ? { ...data, ...JSON.parse(String(data.details || "{}")) }
@@ -225,7 +246,6 @@ function Management({ section }: { section: string }) {
                 : null
               : value;
     }
-    if (section === "products" && uploaded) payload.image = uploaded;
     if (settings) {
       const { tax_bps, service_bps, ...details } = payload;
       Object.assign(payload, { tax_bps, service_bps, details });
@@ -235,6 +255,18 @@ function Management({ section }: { section: string }) {
       row?.id || row?.order_id || form.get("id") || crypto.randomUUID(),
     );
     try {
+      if (products && imageFile) {
+        const response = await fetch("/api/admin/images", {
+          method: "POST",
+          headers: { "Content-Type": imageFile.type },
+          body: imageFile,
+        });
+        const result = (await response.json()) as { error?: string; path?: string };
+        if (!response.ok || !result.path) {
+          throw new Error(result.error || "Could not upload the product photo.");
+        }
+        payload.image = result.path;
+      }
       await api(
         "/admin/" + section + "/" + encodeURIComponent(id),
         "PUT",
@@ -242,7 +274,8 @@ function Management({ section }: { section: string }) {
       );
       reload();
       select(null);
-      setUploaded("");
+      setImageFile(null);
+      setImagePreview("");
       setMessage("Saved.");
     } catch (error) {
       setMessage((error as Error).message);
@@ -257,18 +290,21 @@ function Management({ section }: { section: string }) {
       {!settings && section !== "reviews" && (
         <button
           className="button"
+          disabled={busy}
           onClick={() => {
             select({});
-            setUploaded("");
+            setImageFile(null);
+            setImagePreview("");
             setMessage("");
           }}
         >
-          New {section === "categories" ? "category" : "record"}
+          New {products ? "product" : section === "categories" ? "category" : "record"}
         </button>
       )}
       {row && (
         <form
           className="panel form"
+          ref={editor}
           key={String(row.id || row.order_id || row.product_id || "new")}
           onSubmit={save}
         >
@@ -276,7 +312,9 @@ function Management({ section }: { section: string }) {
             {settings
               ? "Restaurant configuration"
               : Object.keys(row).length
-                ? "Edit record"
+                ? products
+                  ? `Edit ${row.name}`
+                  : "Edit record"
                 : "Create record"}
           </h2>
           {!Object.keys(row).length &&
@@ -289,40 +327,37 @@ function Management({ section }: { section: string }) {
           {section === "recipes" && (
             <p>Set quantity to zero to remove an ingredient from a recipe.</p>
           )}
-          {section === "products" && (
-            <label>
-              Upload product image (optional R2, 2 MiB maximum)
-              <input
-                type="file"
-                accept="image/png,image/jpeg,image/webp"
-                disabled={busy}
-                onChange={async (e) => {
-                  const file = e.target.files?.[0];
-                  if (!file) return;
-                  setBusy(true);
-                  setMessage("");
-                  try {
-                    const response = await fetch("/api/admin/images", {
-                      method: "POST",
-                      headers: { "Content-Type": file.type },
-                      body: file,
-                    });
-                    const data = (await response.json()) as {
-                      error?: string;
-                      path: string;
-                    };
-                    if (!response.ok) throw new Error(data.error);
-                    setUploaded(data.path);
-                    setMessage("Image uploaded. Save changes to attach it.");
-                  } catch (error) {
-                    setMessage((error as Error).message);
-                  } finally {
-                    setBusy(false);
-                  }
-                }}
-              />
-              {uploaded && <span>{uploaded}</span>}
-            </label>
+          {products && (
+            <>
+              {imageFile && imagePreview ? (
+                <img className="admin-product-photo" src={imagePreview} alt="Selected product photo" width="96" height="72" />
+              ) : row.id && (
+                <DishPhoto
+                  className="admin-product-photo"
+                  dish={{ id: String(row.id), category_id: String(row.category_id), image: String(row.image ?? "") }}
+                  alt="Current product photo"
+                  width="96"
+                  height="72"
+                />
+              )}
+              <label>
+                Replace product photo (PNG, JPEG or WebP, up to 1.9 MB)
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  disabled={busy}
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    e.target.setCustomValidity(file && file.size > 1900000
+                      ? "Choose a photo up to 1.9 MB."
+                      : "");
+                    setImageFile(file ?? null);
+                    setImagePreview("");
+                    setMessage("");
+                  }}
+                />
+              </label>
+            </>
           )}
           {fields.map((field) => (
             <FieldInput
@@ -340,12 +375,18 @@ function Management({ section }: { section: string }) {
               Save changes
             </button>
             {!settings && (
-              <button type="button" onClick={() => select(null)}>
+              <button type="button" disabled={busy} onClick={() => select(null)}>
                 Cancel
               </button>
             )}
           </div>
         </form>
+      )}
+      {products && (
+        <label>
+          Search products
+          <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} />
+        </label>
       )}
       {!settings && (
         <div className="table-wrap">
@@ -355,7 +396,9 @@ function Management({ section }: { section: string }) {
                 <th>Name / ID</th>
                 {section === "products" ? (
                   <>
+                    <th>Photo</th>
                     <th>Price</th>
+                    <th>Sale price</th>
                     <th>Availability</th>
                   </>
                 ) : (
@@ -377,10 +420,21 @@ function Management({ section }: { section: string }) {
                   </td>
                   {section === "products" ? (
                     <>
-                      <td>{currency(Number(r.sale_price ?? r.price))}</td>
                       <td>
-                        {Number(r.available) === 1 && Number(r.active) === 1
-                          ? "Enabled"
+                        <DishPhoto
+                          className="admin-product-photo"
+                          dish={{ id: String(r.id), category_id: String(r.category_id), image: String(r.image ?? "") }}
+                          alt=""
+                          width="64"
+                          height="48"
+                          loading="lazy"
+                        />
+                      </td>
+                      <td>{currency(Number(r.price))}</td>
+                      <td>{r.sale_price == null ? "—" : currency(Number(r.sale_price))}</td>
+                      <td>
+                        {Number(r.available) === 1
+                          ? "Available"
                           : "Unavailable"}
                       </td>
                     </>
@@ -398,9 +452,11 @@ function Management({ section }: { section: string }) {
                   )}
                   <td>
                     <button
+                      disabled={busy}
                       onClick={() => {
                         select(r);
-                        setUploaded("");
+                        setImageFile(null);
+                        setImagePreview("");
                         setMessage("");
                       }}
                     >

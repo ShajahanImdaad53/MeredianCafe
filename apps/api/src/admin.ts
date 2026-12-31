@@ -16,7 +16,7 @@ import {
   text,
 } from "./core";
 import { csvCell } from "./domain";
-import { random } from "./security";
+import { hex, random } from "./security";
 
 export const admin = new Hono<Env>();
 admin.use("*", async (c, next) => {
@@ -120,7 +120,8 @@ for (const [path, config] of Object.entries(collections)) {
     c.json(
       await rows(
         c,
-        "SELECT * FROM " + config.table + " ORDER BY rowid DESC LIMIT 500",
+        "SELECT * FROM " + config.table + " ORDER BY rowid DESC" +
+          (path === "products" ? "" : " LIMIT 500"),
       ),
     ),
   );
@@ -164,7 +165,7 @@ admin.post("/tables/:id/rotate", async (c) => {
 });
 admin.post("/images", async (c) => {
   const bucket = c.env.IMAGES;
-  if (!bucket) fail(503, "Image storage is not configured.");
+  const maxSize = bucket ? 2097152 : 1900000;
   const source = c.req.raw.body?.getReader();
   if (!source) fail(400, "An image is required.");
   const parts: Uint8Array[] = [];
@@ -173,9 +174,9 @@ admin.post("/images", async (c) => {
     const { done, value } = await source.read();
     if (done) break;
     size += value.byteLength;
-    if (size > 2097152) {
+    if (size > maxSize) {
       await source.cancel();
-      fail(413, "Image exceeds 2 MiB.");
+      fail(413, `Image exceeds ${maxSize.toLocaleString("en-US")} bytes.`);
     }
     parts.push(value);
   }
@@ -197,9 +198,18 @@ admin.post("/images", async (c) => {
     String.fromCharCode(...header.slice(8, 12)) === "WEBP" &&
     mime === "image/webp";
   if (!png && !jpeg && !webp) fail(422, "Use a PNG, JPEG or WebP image.");
-  const key = random(18) + "." + (png ? "png" : jpeg ? "jpg" : "webp");
-  await bucket.put(key, bytes, { httpMetadata: { contentType: mime } });
-  await audit(c, "image.upload", key).run();
+  const contentType = png ? "image/png" : jpeg ? "image/jpeg" : "image/webp";
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  const key = hex(digest) + "." + (png ? "png" : jpeg ? "jpg" : "webp");
+  if (bucket) {
+    await bucket.put(key, bytes, { httpMetadata: { contentType } });
+    await audit(c, "image.upload", key).run();
+  } else {
+    await c.env.DB.batch([
+      sql(c, "INSERT INTO product_images(key,content_type,body) VALUES (?,?,?) ON CONFLICT(key) DO NOTHING", key, contentType, bytes.buffer),
+      audit(c, "image.upload", key),
+    ]);
+  }
   return c.json({ path: "/api/images/" + key }, 201);
 });
 admin.get("/config", (c) => c.json({ base: c.env.PUBLIC_BASE_URL }));
