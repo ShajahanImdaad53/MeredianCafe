@@ -313,27 +313,6 @@ footer nav {
   font-size: clamp(1.1rem, 2.5vw, 1.65rem);
   font-weight: 800;
 }
-.hero-controls {
-  display: flex;
-  justify-content: center;
-  gap: 0.5rem;
-  margin-top: 0.65rem;
-}
-.hero-controls button {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border-color: #bd8d72;
-  border-radius: 50%;
-  color: #fff8ed;
-  background: #351c19;
-}
-.hero-controls button:hover {
-  color: #351c19;
-  background: #ffce87;
-}
 @keyframes hero-reveal {
   from { opacity: 0.35; }
   to { opacity: 1; }

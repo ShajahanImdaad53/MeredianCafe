@@ -1,4 +1,16 @@
 import { expect, test } from "@playwright/test";
+test("automatically rotates the featured dishes without slideshow controls", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.clock.install();
+  await page.goto("/");
+  const featured = page.getByRole("group", { name: "Featured dishes" });
+  const image = featured.getByRole("img");
+  await expect(image).toHaveAttribute("alt", "Special Nasi Goreng");
+  await expect(featured.getByRole("button")).toHaveCount(0);
+  await page.clock.fastForward(10_000);
+  await expect(image).not.toHaveAttribute("alt", "Special Nasi Goreng");
+});
+
 test("browse, filter, customize, and edit a cart", async ({ page }) => {
   await page.goto("/menu");
   await page.getByRole("link", { name: "Burgers", exact: true }).click();

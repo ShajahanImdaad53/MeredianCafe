@@ -1,5 +1,4 @@
-import { useEffect, useState } from "react";
-import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { DishPhoto } from "./catalog-photos";
 
@@ -31,27 +30,22 @@ export function HomeFeature({ products }: { products: MenuItem[] }) {
       })),
   ];
   const [position, setPosition] = useState(0);
-  const [paused, setPaused] = useState(
-    () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-  );
+  const feature = useRef<HTMLDivElement>(null);
   const length = slides.length;
   const slide = slides[position % length];
 
   useEffect(() => {
-    if (paused || length < 2) return;
-    const timeout = window.setTimeout(
-      () => setPosition((current) => (current + 1) % length),
-      slideDuration,
-    );
-    return () => window.clearTimeout(timeout);
-  }, [length, paused, position]);
-
-  function move(direction: number) {
-    setPosition((current) => (current + length + direction) % length);
-  }
+    if (length < 2) return;
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const timer = window.setInterval(() => {
+      if (document.hidden || motion.matches || feature.current?.matches(":hover, :focus-within")) return;
+      setPosition((current) => (current + 1) % length);
+    }, slideDuration);
+    return () => window.clearInterval(timer);
+  }, [length]);
 
   return (
-    <div className="hero-feature" role="group" aria-label="Featured dishes">
+    <div ref={feature} className="hero-feature" role="group" aria-label="Featured dishes">
       <figure className="hero-slide" key={slide.id}>
         <DishPhoto
           dish={slide}
@@ -62,31 +56,6 @@ export function HomeFeature({ products }: { products: MenuItem[] }) {
           {slide.href ? <Link to={slide.href}>{slide.name}</Link> : slide.name}
         </figcaption>
       </figure>
-      {length > 1 && (
-        <div className="hero-controls">
-          <button
-            type="button"
-            aria-label="Previous dish"
-            onClick={() => move(-1)}
-          >
-            <ChevronLeft size={20} aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            aria-label={paused ? "Play slideshow" : "Pause slideshow"}
-            onClick={() => setPaused((current) => !current)}
-          >
-            {paused ? (
-              <Play size={18} aria-hidden="true" />
-            ) : (
-              <Pause size={18} aria-hidden="true" />
-            )}
-          </button>
-          <button type="button" aria-label="Next dish" onClick={() => move(1)}>
-            <ChevronRight size={20} aria-hidden="true" />
-          </button>
-        </div>
-      )}
     </div>
   );
 }
