@@ -593,10 +593,6 @@ footer nav {
   text-align: center;
   font-size: 0.85rem;
 }
-.order-action-error {
-  grid-column: 1 / -1;
-  color: var(--error);
-}
 #dish-order {
   scroll-margin-top: 7rem;
 }
@@ -735,6 +731,31 @@ footer nav {
 }
 .product-dialog h2 {
   margin-top: 0;
+}
+.order-modes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+  gap: 0.45rem;
+  border: 0;
+  padding: 0;
+}
+.order-mode {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 44px;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 0.6rem;
+  cursor: pointer;
+}
+.order-mode:has(:checked) {
+  border-color: var(--gold);
+}
+.order-mode input {
+  width: auto;
+  margin: 0;
+  accent-color: var(--gold);
 }
 .product-layout {
   display: grid;

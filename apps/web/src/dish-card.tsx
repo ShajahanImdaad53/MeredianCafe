@@ -2,7 +2,6 @@ import { Clock3 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { DishPhoto } from "./catalog-photos";
 import { currency, portionNames } from "./data";
-import { takeawayInquiry } from "./cafe-contact";
 import { WhatsAppOrder } from "./whatsapp-order";
 
 export type DishCardItem = {
@@ -39,16 +38,18 @@ export function DishCard({ item }: { item: DishCardItem }) {
         {available ? (
           <div className="dish-card-actions">
             <Link className="button small secondary" to={path + "?action=cart"}>Add to cart</Link>
-            {price == null ? (
-              <a className="button small" href={takeawayInquiry(item.name, portionNames.normal)}>Buy now</a>
-            ) : (
-              <WhatsAppOrder
-                compact
-                available
-                item={{ productId: item.id, size: Object.hasOwn(item, "full_price") ? "normal" : undefined, quantity: 1, notes: "", options: [] }}
-                name={`${item.name} (${portionNames.normal})`}
-              />
-            )}
+            <WhatsAppOrder
+              compact
+              available
+              item={price == null ? undefined : {
+                productId: item.id,
+                size: Object.hasOwn(item, "full_price") ? "normal" : undefined,
+                quantity: 1,
+                notes: "",
+                options: [],
+              }}
+              name={`${item.name} (${portionNames.normal})`}
+            />
           </div>
         ) : (
           <>

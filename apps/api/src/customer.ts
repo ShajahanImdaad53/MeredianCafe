@@ -120,6 +120,11 @@ const checkout = z
     expectedTotal: z.number().int().nonnegative().optional(),
   })
   .strict();
+const whatsappCheckout = z.object({
+  mode: z.enum(["dine-in", "takeaway", "delivery"]),
+  item: line,
+}).strict();
+const homeDeliveryFee = 15000;
 type Product = {
   id: string;
   name: string;
@@ -130,7 +135,7 @@ type Product = {
   minutes: number;
 };
 type Option = { id: string; name: string; price: number; option_group: string };
-async function quote(c: Ctx, form: z.infer<typeof checkout>) {
+async function quote(c: Ctx, form: Pick<z.infer<typeof checkout>, "items" | "mode" | "coupon">) {
   const items = await Promise.all(
     form.items.map(async (item) => {
       const product = await sql(
@@ -200,6 +205,18 @@ customer.post("/checkout/quote", async (c) => {
   const { items, ...pricing } = await quote(c, await input(c, checkout));
   await dining(c, true);
   return c.json({ ...pricing, lines: items.map((item) => item.price) });
+});
+customer.get("/checkout/whatsapp", (c) => c.json({ deliveryFee: homeDeliveryFee }));
+customer.post("/checkout/whatsapp", async (c) => {
+  await limit(c, "quote:" + ip(c), 120, 60);
+  const { mode, item } = await input(c, whatsappCheckout);
+  const pricing = await quote(c, {
+    mode: mode === "delivery" ? "takeaway" : mode,
+    items: [item],
+    coupon: "",
+  });
+  const deliveryFee = mode === "delivery" ? homeDeliveryFee : 0;
+  return c.json({ deliveryFee, total: pricing.total + deliveryFee });
 });
 customer.post("/orders", async (c) => {
   await limit(c, "order-ip:" + ip(c), 45, 300);

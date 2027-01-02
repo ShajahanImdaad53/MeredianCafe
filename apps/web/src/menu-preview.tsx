@@ -2,7 +2,8 @@ import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { CategoryPhoto, DishPhoto, ProductPhotos } from "./catalog-photos";
 import { portionNames, type InquiryLine, type PortionSize } from "./data";
-import { cafePhone, cafePhoneLink, takeawayInquiry } from "./cafe-contact";
+import { cafePhone, cafePhoneLink } from "./cafe-contact";
+import { WhatsAppOrder } from "./whatsapp-order";
 import { DishCard } from "./dish-card";
 import previewCatalog from "./menu-preview.json";
 
@@ -94,13 +95,7 @@ export function PreviewDish({
               <button type="button" className="button" onClick={() => addToCart({ productId: id, size, quantity: 1 })}>
                 Add to cart
               </button>
-              <a
-                className="button whatsapp-buy"
-                aria-describedby="preview-order-channel"
-                href={takeawayInquiry(item.name, portionNames[size])}
-              >
-                Buy now
-              </a>
+              <WhatsAppOrder available name={`${item.name} (${portionNames[size]})`} />
             </div>
             <p id="preview-order-channel" className="meta">
               WhatsApp or call <a href={cafePhoneLink}>{cafePhone}</a>

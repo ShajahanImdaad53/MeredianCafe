@@ -86,10 +86,10 @@ test("shows the updated catalog and lets customers ask about unpriced dishes", a
   await page.getByRole("link", { name: "Chicken Noodles", exact: true }).click();
   await expect(page.getByRole("button", { name: "Medium", exact: true })).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", { name: "Large", exact: true }).click();
-  await expect(page.getByRole("link", { name: "Buy now" })).toHaveAttribute(
-    "href",
-    /Chicken%20Noodles%20\(Large\)/,
-  );
+  await page.getByRole("button", { name: "Buy now", exact: true }).click();
+  const order = page.getByRole("dialog", { name: "How would you like to order?" });
+  await expect(order.getByText("1 × Chicken Noodles (Large)")).toBeVisible();
+  await order.getByRole("button", { name: "Cancel" }).click();
   await page.getByRole("button", { name: "Add to cart", exact: true }).click();
   await expect(page.getByRole("heading", { name: "WhatsApp order request" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Send request on WhatsApp" })).toHaveAttribute(
@@ -111,7 +111,7 @@ test("shows preview categories when the Worker only has sandwiches", async ({ pa
   await expect(kottu.locator("img")).toHaveJSProperty("complete", true);
   await expect(kottu.locator("img")).not.toHaveJSProperty("naturalWidth", 0);
   await expect(kottu.getByRole("link", { name: "Add to cart" })).toBeVisible();
-  await expect(kottu.getByRole("link", { name: "Buy now" })).toBeVisible();
+  await expect(kottu.getByRole("button", { name: "Buy now" })).toBeVisible();
   await expect(page.getByRole("link", { name: "077 911 9797" }).first()).toHaveAttribute("href", "tel:+94779119797");
   await page.goto("/menu");
   const categories = page.getByRole("navigation", { name: "Menu categories" });
@@ -121,7 +121,7 @@ test("shows preview categories when the Worker only has sandwiches", async ({ pa
   await expect(page.getByRole("button", { name: "Large", exact: true })).toBeVisible();
 });
 
-test("opens WhatsApp directly with the quoted size and customizations", async ({
+test("opens a Take Away WhatsApp order with the quoted size and customizations", async ({
   page,
 }) => {
   await page.route("https://wa.me/**", (route) =>
@@ -135,26 +135,75 @@ test("opens WhatsApp directly with the quoted size and customizations", async ({
   await page.getByRole("button", { name: "Back to dish" }).click();
   await page.getByRole("button", { name: /^Large ·/ }).click();
   await page.getByLabel(/Extra cheese/).check();
-  const quote = page.waitForResponse("**/api/checkout/quote");
   await page.getByRole("form", { name: "Order Crispy Chicken Burger" })
     .getByRole("button", { name: "Buy now" }).click();
+  const order = page.getByRole("dialog", { name: "How would you like to order?" });
+  await order.getByRole("radio", { name: "Take Away" }).check();
+  await order.getByLabel("Name", { exact: true }).fill("Test Customer");
+  await order.getByLabel("Mobile number").fill("0771234567");
+  await order.getByLabel("Preferred pickup time (optional)").fill("18:30");
+  const quote = page.waitForResponse("**/api/checkout/whatsapp");
+  await order.getByRole("button", { name: "Continue to WhatsApp" }).click();
   expect((await quote).ok()).toBeTruthy();
   await page.waitForURL("https://wa.me/94779119797?text=*");
   const message = new URL(page.url()).searchParams.get("text");
   expect(message).toContain("Crispy Chicken Burger (Large)");
   expect(message).toContain("Extra cheese");
   expect(message).toContain("Quoted total:");
-  expect(message).toContain("pickup time");
+  expect(message).toContain("Order type: Take Away");
+  expect(message).toContain("Name: Test Customer");
+  expect(message).toContain("Mobile number: 0771234567");
+  expect(message).toContain("Preferred pickup time: 18:30");
+  expect(message).not.toContain("Delivery charge:");
 });
 
-test("Buy now on a dish card opens WhatsApp for a Medium portion", async ({ page }) => {
+test("Buy now on a dish card supports Dine In with a Medium portion", async ({ page }) => {
   await page.route("https://wa.me/**", (route) => route.fulfill({ body: "WhatsApp" }));
   await page.goto("/");
   const dish = page.getByRole("region", { name: "Popular picks" })
     .getByRole("article").filter({ hasText: "Chicken Kottu" });
   await dish.getByRole("button", { name: "Buy now" }).click();
+  const order = page.getByRole("dialog", { name: "How would you like to order?" });
+  await order.getByRole("radio", { name: "Dine In" }).check();
+  await order.getByLabel("Name", { exact: true }).fill("Test Customer");
+  await order.getByLabel("Mobile number").fill("0771234567");
+  await order.getByLabel("Table number (optional)").fill("04");
+  await order.getByRole("button", { name: "Continue to WhatsApp" }).click();
   await page.waitForURL("https://wa.me/94779119797?text=*");
-  expect(new URL(page.url()).searchParams.get("text")).toContain("Chicken Kottu (Medium)");
+  const message = new URL(page.url()).searchParams.get("text");
+  expect(message).toContain("Chicken Kottu (Medium)");
+  expect(message).toContain("Order type: Dine In");
+  expect(message).toContain("Table number: 04");
+});
+
+test("Home Delivery includes the address, optional directions, and cash fee", async ({ page }) => {
+  await page.route("https://wa.me/**", (route) => route.fulfill({ body: "WhatsApp" }));
+  await page.goto("/product/chicken-kottu");
+  await page.getByRole("form", { name: "Order Chicken Kottu" })
+    .getByRole("button", { name: "Buy now" }).click();
+  const order = page.getByRole("dialog", { name: "How would you like to order?" });
+  await order.getByRole("radio", { name: "Home Delivery" }).check();
+  await expect(order.getByText(/Delivery charge.*150\.00/)).toBeVisible();
+  await order.getByLabel("Name", { exact: true }).fill("Test Customer");
+  await order.getByLabel("Mobile number").fill("0771234567");
+  const address = order.getByLabel("Home address");
+  await expect(address).toHaveJSProperty("required", true);
+  await address.fill("10 Test Road");
+  const location = order.getByLabel("Delivery location link (optional)");
+  const landmark = order.getByLabel("Landmark (optional)");
+  await expect(location).toHaveJSProperty("required", false);
+  await expect(landmark).toHaveJSProperty("required", false);
+  await location.fill("https://maps.example.com/test-location");
+  await landmark.fill("Near the clock tower");
+  await order.getByRole("button", { name: "Continue to WhatsApp" }).click();
+  await page.waitForURL("https://wa.me/94779119797?text=*");
+  const message = new URL(page.url()).searchParams.get("text");
+  expect(message).toContain("Order type: Home Delivery");
+  expect(message).toContain("Home address: 10 Test Road");
+  expect(message).toContain("Delivery location: https://maps.example.com/test-location");
+  expect(message).toContain("Landmark: Near the clock tower");
+  expect(message).toMatch(/Delivery charge: LKR\s+150\.00/);
+  expect(message).toContain("Payment: Cash on delivery");
 });
 
 test("shows a browse-only catalog when the menu API returns HTML", async ({

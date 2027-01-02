@@ -163,6 +163,22 @@ it("prices each portion on the Worker and snapshots the chosen size", async () =
   ]);
 });
 
+it("quotes WhatsApp delivery with a fixed fee per request and no dine-in service charge", async () => {
+  const guest = browser();
+  db.exec("UPDATE restaurant_settings SET tax_bps=1000, service_bps=500 WHERE id=1");
+  const item = { productId: "burger", quantity: 2, options: ["cheese"], notes: "" };
+  const path = "/checkout/whatsapp";
+  expect((await guest(path)).data).toEqual({ deliveryFee: 15000 });
+  expect((await guest(path, { mode: "dine-in", item })).data)
+    .toEqual({ total: 253000, deliveryFee: 0 });
+  expect((await guest(path, { mode: "takeaway", item })).data)
+    .toEqual({ total: 242000, deliveryFee: 0 });
+  expect((await guest(path, { mode: "delivery", item })).data)
+    .toEqual({ total: 257000, deliveryFee: 15000 });
+  expect((await guest(path, { mode: "delivery", item, deliveryFee: 0 })).status).toBe(422);
+  expect(db.prepare("SELECT count(*) AS count FROM orders").get()).toEqual({ count: 0 });
+});
+
 it("publishes editable Medium and Large prices for every catalog dish", async () => {
   const owner = browser();
   const guest = browser();
