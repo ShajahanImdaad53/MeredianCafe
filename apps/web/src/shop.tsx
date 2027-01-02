@@ -4,6 +4,7 @@ import {
   MenuPreview,
   PreviewDish,
   PreviewProductGrid,
+  previewCategories,
   previewProducts,
   sandwichPreview,
 } from "./menu-preview";
@@ -372,7 +373,12 @@ function MenuPage({ shop, offers = false }: { shop: Shop; offers?: boolean }) {
   }
   const browseCategories =
     !category && !offers && !params.has("view") && !params.has("table");
-  const categories = shop.menu?.categories.filter(({ id }) => id !== "pizza") ?? [];
+  const categories = [
+    ...new Map([
+      ...previewCategories,
+      ...(shop.menu?.categories ?? []).filter(({ id }) => id !== "pizza"),
+    ].map((entry) => [entry.id, entry])).values(),
+  ];
   const liveIds = new Set(shop.menu?.products.map(({ id }) => id));
   const unpricedProducts = !available && !limit && sort === "featured"
     ? previewProducts.filter((item) =>
@@ -457,7 +463,7 @@ function MenuPage({ shop, offers = false }: { shop: Shop; offers?: boolean }) {
           ? "Popular dishes"
           : offers
             ? "Offers and combos"
-            : shop.menu?.categories.find((c) => c.id === category)?.name ||
+            : categories.find((c) => c.id === category)?.name ||
               shop.copy.menu}
       </h1>
       <CategoryPhoto category={category} />

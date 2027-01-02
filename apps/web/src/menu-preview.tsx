@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { CategoryPhoto, DishPhoto, ProductPhotos } from "./catalog-photos";
+import { portionNames, type PortionSize } from "./data";
 import previewCatalog from "./menu-preview.json";
 
 const catalog: {
@@ -15,6 +16,7 @@ const catalog: {
     featured?: boolean;
   }[];
 }[] = previewCatalog;
+export const previewCategories = catalog.map(({ id, name }) => ({ id, name }));
 
 const dishId = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
 
@@ -60,6 +62,7 @@ export const sandwichPreview =
   ) ?? [];
 
 export function PreviewDish({ id }: { id: string }) {
+  const [size, setSize] = useState<PortionSize>("normal");
   const item = previewProducts.find((product) => product.id === id);
   return (
     <section className="shell section">
@@ -77,12 +80,28 @@ export function PreviewDish({ id }: { id: string }) {
           <div>
             <h1 className="product-title">{item.name}</h1>
             {item.description && <p>{item.description}</p>}
+            <fieldset>
+              <legend>Portion size</legend>
+              <div className="inline">
+                {(["normal", "full"] as const).map((portion) => (
+                  <button
+                    key={portion}
+                    type="button"
+                    className={size === portion ? "button" : "button secondary"}
+                    aria-pressed={size === portion}
+                    onClick={() => setSize(portion)}
+                  >
+                    {portionNames[portion]}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
             <p role="status">
               Ask the cafe for current prices and availability.
             </p>
             <a
               className="button whatsapp-buy"
-              href={`https://wa.me/94779119797?text=${encodeURIComponent(`Hello Meridien Cafe, is ${item.name} available for takeaway?`)}`}
+              href={`https://wa.me/94779119797?text=${encodeURIComponent(`Hello Meridien Cafe, what is the price and takeaway availability for ${item.name} (${portionNames[size]})?`)}`}
             >
               Ask on WhatsApp
             </a>

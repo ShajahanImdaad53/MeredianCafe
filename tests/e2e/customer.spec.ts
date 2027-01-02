@@ -35,10 +35,28 @@ test("shows the updated catalog and lets customers ask about unpriced dishes", a
     await expect(page.getByRole("heading", { name, exact: true })).toHaveCount(0);
   }
   await page.getByRole("link", { name: "Chicken Noodles", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Normal", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Full", exact: true }).click();
   await expect(page.getByRole("link", { name: "Ask on WhatsApp" })).toHaveAttribute(
     "href",
-    /Chicken%20Noodles/,
+    /Chicken%20Noodles%20\(Full\)/,
   );
+});
+
+test("shows preview categories when the Worker only has sandwiches", async ({ page }) => {
+  await page.route("**/api/menu", async (route) => {
+    const response = await route.fetch();
+    const menu = await response.json();
+    menu.categories = menu.categories.filter(({ id }: { id: string }) => id === "sandwiches");
+    menu.products = menu.products.filter(({ category_id }: { category_id: string }) => category_id === "sandwiches");
+    await route.fulfill({ response, json: menu });
+  });
+  await page.goto("/menu");
+  const categories = page.getByRole("navigation", { name: "Menu categories" });
+  await categories.getByRole("link", { name: "Kottu" }).click();
+  await page.getByRole("link", { name: /Chicken Kottu/ }).click();
+  await expect(page.getByRole("button", { name: "Normal", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Full", exact: true })).toBeVisible();
 });
 
 test("quotes a takeaway dish before opening WhatsApp with customer details", async ({
