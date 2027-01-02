@@ -190,22 +190,22 @@ function App() {
           <nav aria-label="Mobile navigation" className="mobile-nav">
             <NavLink to="/" end>
               <span className="mobile-nav-icon"><House size={20} aria-hidden="true" /></span>
-              Home
+              <span className="mobile-nav-label">Home</span>
             </NavLink>
             <NavLink to="/menu?view=all">
               <span className="mobile-nav-icon"><Utensils size={19} aria-hidden="true" /></span>
-              {copy.menu}
+              <span className="mobile-nav-label">{copy.menu}</span>
             </NavLink>
             <NavLink to="/my-orders">
               <span className="mobile-nav-icon"><ReceiptText size={20} aria-hidden="true" /></span>
-              {copy.orders}
+              <span className="mobile-nav-label">{copy.orders}</span>
             </NavLink>
             <NavLink to="/cart" aria-label={count > 0 ? `${copy.cart} (${count})` : copy.cart}>
               <span className="mobile-nav-icon">
                 <ShoppingBag size={20} aria-hidden="true" />
                 {count > 0 && <span className="mobile-cart-count" aria-hidden="true">{count}</span>}
               </span>
-              {copy.cart}
+              <span className="mobile-nav-label">{copy.cart}</span>
             </NavLink>
           </nav>
         </>

@@ -2,6 +2,11 @@ import { expect, test } from "@playwright/test";
 test("shows an icon-only WhatsApp shortcut above the mobile navigation", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.route("https://wa.me/**", (route) => route.fulfill({ body: "WhatsApp" }));
+  await page.addInitScript(() => {
+    localStorage.setItem("mc-inquiries", JSON.stringify([
+      { productId: "chicken-kottu", size: "normal", quantity: 2 },
+    ]));
+  });
   await page.goto("/");
   const shortcut = page.getByRole("link", { name: "Chat on WhatsApp" });
   const navigation = page.getByRole("navigation", { name: "Mobile navigation" });
@@ -9,6 +14,8 @@ test("shows an icon-only WhatsApp shortcut above the mobile navigation", async (
   await expect(shortcut).toHaveText("");
   await expect(shortcut.locator("img")).not.toHaveJSProperty("naturalWidth", 0);
   await expect(navigation.getByRole("link", { name: "Home" })).toHaveAttribute("aria-current", "page");
+  await expect(navigation.getByRole("link", { name: "Cart (2)", exact: true }))
+    .toContainText("2");
   await expect(page.getByRole("link", { name: "WhatsApp", exact: true })).toHaveCount(0);
   const buttonBounds = await shortcut.boundingBox();
   const navBounds = await navigation.boundingBox();
@@ -16,6 +23,8 @@ test("shows an icon-only WhatsApp shortcut above the mobile navigation", async (
   expect(navBounds).not.toBeNull();
   expect(buttonBounds!.y + buttonBounds!.height).toBeLessThan(navBounds!.y);
   expect(buttonBounds!.x + buttonBounds!.width).toBeCloseTo(navBounds!.x + navBounds!.width);
+  await navigation.getByRole("link", { name: "Menu", exact: true }).click();
+  await expect(navigation.getByRole("link", { name: "Menu", exact: true })).toHaveAttribute("aria-current", "page");
   await shortcut.click();
   await page.waitForURL("https://wa.me/94779119797");
 });
