@@ -4,10 +4,14 @@ test("browse, filter, customize, and edit a cart", async ({ page }) => {
   await page.getByRole("link", { name: "Burgers", exact: true }).click();
   await page.getByRole("textbox", { name: "Search the menu" }).fill("crispy");
   await page.getByRole("link", { name: /Crispy Chicken Burger/ }).click();
+  await expect(page.getByRole("button", { name: /^Normal ·/ })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: /^Full ·/ }).click();
   await page.getByLabel(/Extra cheese/).check();
   await page.getByRole("button", { name: /Add to cart/ }).click();
   await expect(page.getByText("Extra cheese", { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Crispy Chicken Burger (Full)" })).toBeVisible();
   await page.getByRole("link", { name: "Edit customization" }).click();
+  await expect(page.getByRole("button", { name: /^Full ·/ })).toHaveAttribute("aria-pressed", "true");
   await page.getByLabel(/Extra cheese/).uncheck();
   await page.getByRole("button", { name: /Save changes/ }).click();
   await expect(page.getByText("Extra cheese", { exact: true })).toHaveCount(0);
@@ -17,6 +21,24 @@ test("staff route requires login", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: "Staff sign-in" }),
   ).toBeVisible();
+});
+
+test("shows the updated catalog and lets customers ask about unpriced dishes", async ({ page }) => {
+  await page.goto("/menu?view=all");
+  for (const name of [
+    "Chicken Pasta", "Chicken Noodles", "Brownie", "Dream Cake",
+    "Brownie Bites", "Red Velvet Cake", "Wattilappam", "BBQ Quarter",
+  ]) {
+    await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
+  }
+  for (const name of ["Double Cheese Burger", "Garlic Bread", "Chicken Pizza", "Weekend Pizza Deal"]) {
+    await expect(page.getByRole("heading", { name, exact: true })).toHaveCount(0);
+  }
+  await page.getByRole("link", { name: "Chicken Noodles", exact: true }).click();
+  await expect(page.getByRole("link", { name: "Ask on WhatsApp" })).toHaveAttribute(
+    "href",
+    /Chicken%20Noodles/,
+  );
 });
 
 test("quotes a takeaway dish before opening WhatsApp with customer details", async ({
@@ -31,6 +53,7 @@ test("quotes a takeaway dish before opening WhatsApp with customer details", asy
     page.getByRole("dialog", { name: "Available to order" }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Back to dish" }).click();
+  await page.getByRole("button", { name: /^Full ·/ }).click();
   await page.getByLabel(/Extra cheese/).check();
   await page.getByRole("button", { name: "Buy now" }).click();
   await page.getByLabel("Your name").fill("Test Customer");
@@ -41,6 +64,7 @@ test("quotes a takeaway dish before opening WhatsApp with customer details", asy
   expect((await quote).ok()).toBeTruthy();
   await page.waitForURL("https://wa.me/94779119797?text=*");
   const message = new URL(page.url()).searchParams.get("text");
+  expect(message).toContain("Crispy Chicken Burger (Full)");
   expect(message).toContain("Extra cheese");
   expect(message).toContain("Test Customer");
   expect(message).toContain("0771234567");

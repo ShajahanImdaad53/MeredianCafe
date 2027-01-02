@@ -2,10 +2,12 @@ import { useState, type ComponentProps } from "react";
 import { foodCover } from "./food-cover";
 import previewCatalog from "./menu-preview.json";
 
+const catalog: { items: { id?: string; name: string; image?: string }[] }[] =
+  previewCatalog;
 const bundledPhotos = new Map(
-  previewCatalog.flatMap(({ items }) =>
-    items.map(({ name, image }) =>
-      [name.toLowerCase().replace(/[^a-z0-9]+/g, "-"), image] as const,
+  catalog.flatMap(({ items }) =>
+    items.map(({ id, name, image }) =>
+      [id ?? name.toLowerCase().replace(/[^a-z0-9]+/g, "-"), image] as const,
     ),
   ),
 );

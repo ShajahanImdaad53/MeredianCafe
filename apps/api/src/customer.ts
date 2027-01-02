@@ -26,7 +26,9 @@ customer.get("/menu", async (c) => {
     rows(
       c,
       `SELECT p.*, (p.available=1 AND ${stockAvailable}) AS in_stock FROM products p
-      JOIN categories ct ON ct.id=p.category_id AND ct.active=1 ORDER BY p.bestseller DESC,p.name`,
+      JOIN categories ct ON ct.id=p.category_id AND ct.active=1
+      WHERE p.retired=0 AND (p.available=1 OR p.price>0)
+      ORDER BY p.bestseller DESC,p.name`,
     ),
     rows(
       c,
@@ -46,7 +48,7 @@ customer.get("/products/:id/suggestions", async (c) => {
     c,
     `SELECT p.id FROM products p
     JOIN categories ct ON ct.id=p.category_id AND ct.active=1
-    WHERE p.id<>? AND p.available=1 AND ${stockAvailable}
+    WHERE p.id<>? AND p.retired=0 AND p.available=1 AND ${stockAvailable}
     ORDER BY (
       SELECT count(DISTINCT x.order_id) FROM order_items x
       JOIN order_items y ON y.order_id=x.order_id AND y.product_id=p.id
@@ -101,6 +103,7 @@ customer.post("/table/join", async (c) => {
 const line = z
   .object({
     productId: identifier,
+    size: z.enum(["normal", "full"]).optional(),
     quantity: z.number().int().min(1).max(20),
     options: z.array(identifier).max(20),
     notes: text.max(300),
@@ -122,6 +125,7 @@ type Product = {
   name: string;
   price: number;
   sale_price: number | null;
+  full_price: number | null;
   allergens: string;
   minutes: number;
 };
@@ -132,7 +136,7 @@ async function quote(c: Ctx, form: z.infer<typeof checkout>) {
       const product = await sql(
         c,
         `SELECT p.* FROM products p JOIN categories ct ON ct.id=p.category_id
-      WHERE p.id=? AND p.available=1 AND ct.active=1 AND ${stockAvailable}`,
+      WHERE p.id=? AND p.retired=0 AND p.available=1 AND ct.active=1 AND ${stockAvailable}`,
         item.productId,
       ).first<Product>();
       if (!product) fail(409, "An item is no longer available.");
@@ -151,9 +155,12 @@ async function quote(c: Ctx, form: z.infer<typeof checkout>) {
         new Set(groups).size !== groups.length
       )
         fail(422, "Invalid or conflicting customization.");
+      const portionPrice =
+        item.size === "full" ? product.full_price : product.sale_price ?? product.price;
+      if (portionPrice === null)
+        fail(409, "The Full portion is no longer available.");
       const price =
-        (product.sale_price ?? product.price) +
-        options.reduce((sum, option) => sum + option.price, 0);
+        portionPrice + options.reduce((sum, option) => sum + option.price, 0);
       return { ...item, product, selected: options, price };
     }),
   );
@@ -240,6 +247,7 @@ customer.post("/orders", async (c) => {
   ];
   for (const item of pricing.items) {
     const itemId = crypto.randomUUID();
+    const portion = item.size === "full" ? " (Full)" : item.size === "normal" ? " (Normal)" : "";
     statements.push(
       sql(
         c,
@@ -247,7 +255,7 @@ customer.post("/orders", async (c) => {
         itemId,
         id,
         item.product.id,
-        item.product.name,
+        item.product.name + portion,
         item.product.allergens,
         item.quantity,
         item.price,
