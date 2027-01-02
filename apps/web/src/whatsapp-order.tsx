@@ -1,5 +1,6 @@
 import { useState, type FormEvent, type RefObject } from "react";
 import { api, currency, type CartLine, type Option } from "./data";
+import { whatsappLink } from "./cafe-contact";
 
 export function WhatsAppOrder({
   dialog,
@@ -61,9 +62,7 @@ export function WhatsAppOrder({
       ]
         .filter(Boolean)
         .join("\n");
-      window.location.assign(
-        `https://wa.me/94779119797?text=${encodeURIComponent(message)}`,
-      );
+      window.location.assign(whatsappLink(message));
     } catch (cause) {
       setError(
         cause instanceof Error

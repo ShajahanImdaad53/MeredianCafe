@@ -37,10 +37,18 @@ test("shows the updated catalog and lets customers ask about unpriced dishes", a
   await page.getByRole("link", { name: "Chicken Noodles", exact: true }).click();
   await expect(page.getByRole("button", { name: "Normal", exact: true })).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", { name: "Full", exact: true }).click();
-  await expect(page.getByRole("link", { name: "Ask on WhatsApp" })).toHaveAttribute(
+  await expect(page.getByRole("link", { name: "Buy now" })).toHaveAttribute(
     "href",
     /Chicken%20Noodles%20\(Full\)/,
   );
+  await page.getByRole("button", { name: "Add to cart", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "WhatsApp order request" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Send request on WhatsApp" })).toHaveAttribute(
+    "href",
+    /Chicken%20Noodles%20\(Full\)/,
+  );
+  await page.reload();
+  await expect(page.getByRole("link", { name: "Chicken Noodles" })).toBeVisible();
 });
 
 test("shows preview categories when the Worker only has sandwiches", async ({ page }) => {
@@ -51,6 +59,14 @@ test("shows preview categories when the Worker only has sandwiches", async ({ pa
     menu.products = menu.products.filter(({ category_id }: { category_id: string }) => category_id === "sandwiches");
     await route.fulfill({ response, json: menu });
   });
+  await page.goto("/");
+  const popular = page.getByRole("region", { name: "Popular picks" });
+  const kottu = popular.getByRole("article").filter({ hasText: "Chicken Kottu" });
+  await expect(kottu.locator("img")).toHaveJSProperty("complete", true);
+  await expect(kottu.locator("img")).not.toHaveJSProperty("naturalWidth", 0);
+  await expect(kottu.getByRole("link", { name: "Add to cart" })).toBeVisible();
+  await expect(kottu.getByRole("link", { name: "Buy now" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "077 911 9797" }).first()).toHaveAttribute("href", "tel:+94779119797");
   await page.goto("/menu");
   const categories = page.getByRole("navigation", { name: "Menu categories" });
   await categories.getByRole("link", { name: "Kottu" }).click();

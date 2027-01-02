@@ -3,7 +3,6 @@ import {
   isCustomerDish,
   MenuPreview,
   PreviewDish,
-  PreviewProductGrid,
   previewCategories,
   previewProducts,
   sandwichPreview,
@@ -12,8 +11,11 @@ import { foodCover } from "./food-cover";
 import { CategoryPhoto, DishPhoto, ProductPhotos } from "./catalog-photos";
 import { HomeFeature } from "./home-feature";
 import { WhatsAppOrder } from "./whatsapp-order";
+import { DishCard, type DishCardItem } from "./dish-card";
+import { cafePhone, cafePhoneLink, whatsappLink } from "./cafe-contact";
 
 import {
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -31,8 +33,8 @@ import {
 } from "react-router-dom";
 import {
   ArrowRight,
-  Clock3,
-  Flame,
+  MessageCircle,
+  Phone,
   Search,
   ShoppingBag,
 } from "lucide-react";
@@ -49,16 +51,18 @@ import {
   useData,
   type CartLine,
   type Guest,
+  type InquiryLine,
   type Menu,
   type Order,
   type PortionSize,
-  type Product,
 } from "./data";
 export type Shop = {
   menu: Menu | null;
   loadError: string;
   cart: CartLine[];
   setCart: Dispatch<SetStateAction<CartLine[]>>;
+  inquiries: InquiryLine[];
+  setInquiries: Dispatch<SetStateAction<InquiryLine[]>>;
   lang: string;
   copy: Record<string, string>;
   online: boolean;
@@ -73,45 +77,10 @@ export function ErrorText({ message }: { message: string }) {
 export function Loading() {
   return <div className="skeleton" role="status" aria-label="Loading" />;
 }
-function Tile({ item }: { item: Product }) {
-  return (
-    <Link to={"/product/" + item.id} className="food-card">
-      <DishPhoto
-        dish={item}
-        alt=""
-        loading="lazy"
-      />
-      <div className="food-info">
-        <div className="meta">
-          <span>
-            <Clock3 size={14} /> {item.minutes} min
-          </span>
-          {!item.in_stock ? (
-            <span>Unavailable</span>
-          ) : item.bestseller ? (
-            <span>
-              <Flame size={14} /> Bestseller
-            </span>
-          ) : null}
-        </div>
-        <h3>{item.name}</h3>
-        <p>{item.description}</p>
-        <div className="card-end">
-          <strong>{currency(item.sale_price ?? item.price)}</strong>
-          <span className="card-arrow">
-            <ArrowRight size={18} />
-          </span>
-        </div>
-      </div>
-    </Link>
-  );
-}
-function Grid({ items }: { items: Product[] }) {
+function Grid({ items }: { items: DishCardItem[] }) {
   return items.length ? (
     <div className="food-grid">
-      {items.map((item) => (
-        <Tile key={item.id} item={item} />
-      ))}
+      {items.map((item) => <DishCard key={item.id} item={item} />)}
     </div>
   ) : (
     <p className="empty">No matching dishes.</p>
@@ -129,14 +98,21 @@ function restaurantDetails(menu: Menu | null) {
 function Home({ shop }: { shop: Shop }) {
   const source = shop.menu;
   const details = restaurantDetails(source);
-  const liveProducts = source?.products.filter(isCustomerDish) ?? [];
-  const liveIds = new Set(liveProducts.map(({ id }) => id));
-  const sandwiches = source
-    ? sandwichPreview.flatMap(({ id }) => {
-        const product = source.products.find((item) => item.id === id);
-        return product ? [translated(product, shop.lang)] : [];
-      })
-    : sandwichPreview;
+  const liveProducts = (source?.products ?? [])
+    .filter(isCustomerDish)
+    .map((item) => translated(item, shop.lang));
+  const liveById = new Map(liveProducts.map((item) => [item.id, item]));
+  const catalog = new Map<string, DishCardItem>([
+    ...previewProducts.map((item) => [item.id, item] as const),
+    ...liveProducts.map((item) => [item.id, item] as const),
+  ]);
+  const popular = [
+    "crispy-chicken-burger", "chicken-kottu", "chicken-shawarma", "chocolate-brownie",
+  ].flatMap((id) => {
+    const dish = catalog.get(id);
+    return dish ? [dish] : [];
+  });
+  const categories = ["kottu", "fried-rice", "fried-chicken", "desserts"];
   return (
     <>
       <section className="hero shell">
@@ -144,138 +120,88 @@ function Home({ shop }: { shop: Shop }) {
           <p className="hero-kicker">Meridien Cafe</p>
           <h1>A table for <em>good taste.</em></h1>
           <p className="hero-description">
-            Explore our sandwiches, burgers and more for dine-in or takeaway.
+            Kottu, crispy chicken, cafe sandwiches and desserts for dine-in or takeaway.
           </p>
-          <Link className="button" to="/menu?view=all">
-            View full menu <ArrowRight size={19} aria-hidden="true" />
-          </Link>
-        </div>
-        <HomeFeature
-          products={[
-            ...liveProducts.map((product) => translated(product, shop.lang)),
-            ...previewProducts.filter(({ id, image }) => image && !liveIds.has(id)),
-          ]}
-        />
-      </section>
-      {sandwiches.length > 0 && (
-        <section
-          className="shell home-sandwiches"
-          aria-labelledby="home-sandwiches"
-        >
-          <div className="section-head">
-            <h2 id="home-sandwiches">Cafe sandwiches</h2>
-            <Link to="/menu/sandwiches">
-              View sandwiches <ArrowRight size={16} aria-hidden="true" />
+          <div className="inline">
+            <Link className="button" to="/menu?view=all">
+              View full menu <ArrowRight size={19} aria-hidden="true" />
             </Link>
+            <a className="button secondary" href={cafePhoneLink}>
+              <Phone size={17} aria-hidden="true" /> {cafePhone}
+            </a>
           </div>
-          <div className="home-sandwich-grid">
-            {sandwiches.map((dish) => (
-              <Link
-                key={dish.id}
-                className="home-sandwich"
-                to={`/product/${dish.id}`}
-              >
-                <DishPhoto
-                  dish={{ ...dish, category_id: "sandwiches" }}
-                  alt=""
-                  loading="lazy"
-                />
-                <div className="home-sandwich-info">
-                  <h3>{dish.name}</h3>
-                  {"price" in dish && (
-                    <span>
-                      {currency(dish.sale_price ?? dish.price)}
-                    </span>
-                  )}
-                  <ArrowRight size={16} aria-hidden="true" />
-                </div>
-              </Link>
+        </div>
+        <HomeFeature products={[...catalog.values()]} />
+      </section>
+
+      <section className="shell home-section" aria-labelledby="home-popular">
+        <div className="section-head">
+          <h2 id="home-popular">Popular picks</h2>
+          <Link to="/menu?view=all">Explore the menu <ArrowRight size={17} /></Link>
+        </div>
+        <Grid items={popular} />
+      </section>
+
+      <section className="shell home-section" aria-labelledby="home-categories">
+        <div className="section-head">
+          <h2 id="home-categories">Browse by category</h2>
+          <Link to="/menu">All categories <ArrowRight size={17} /></Link>
+        </div>
+        <div className="home-category-grid">
+          {categories.map((id) => (
+            <Link className="home-category" to={`/menu/${id}`} key={id}>
+              <img src={foodCover(id)} alt="" loading="lazy" />
+              <span>{previewCategories.find((category) => category.id === id)?.name}<ArrowRight size={17} /></span>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      <section className="shell home-section" aria-labelledby="home-sandwiches">
+        <div className="section-head">
+          <h2 id="home-sandwiches">Cafe sandwiches</h2>
+          <Link to="/menu/sandwiches">View sandwiches <ArrowRight size={17} /></Link>
+        </div>
+        <Grid items={sandwichPreview.map((item) => liveById.get(item.id) ?? item)} />
+      </section>
+
+      <section className="shell home-section home-feature-grid" aria-label="Offers and contact">
+        <article className="home-feature-panel">
+          <img src="/images/food/chicken-burger-combo.webp" alt="" loading="lazy" />
+          <div>
+            <h2>Combos and offers</h2>
+            <Link className="button" to="/offers">See offers <ArrowRight size={18} /></Link>
+          </div>
+        </article>
+        <article className="home-contact-panel">
+          <h2>Visit the cafe</h2>
+          {details.hours && <p>{details.hours}</p>}
+          {details.address && <p>{details.address}</p>}
+          <div className="inline">
+            <a className="button secondary" href={cafePhoneLink}>
+              <Phone size={17} aria-hidden="true" /> {cafePhone}
+            </a>
+            <a className="button whatsapp-buy" href={whatsappLink("Hello Meridien Cafe!")}>
+              <MessageCircle size={17} aria-hidden="true" /> WhatsApp
+            </a>
+          </div>
+          <Link to="/contact">Contact and location <ArrowRight size={17} /></Link>
+        </article>
+      </section>
+
+      {source?.reviews.length ? (
+        <section className="shell home-section" aria-labelledby="home-reviews">
+          <h2 id="home-reviews">Customer reviews</h2>
+          <div className="summary-grid">
+            {source.reviews.map((review, index) => (
+              <article key={index} className="panel">
+                <strong>{review.stars} / 5 {review.sample ? "? Sample review" : ""}</strong>
+                <p>{review.comment}</p>
+              </article>
             ))}
           </div>
         </section>
-      )}
-      <section className="shell section">
-        {source?.categories.length ? (
-          <>
-            <div className="section-head">
-              <h2>Browse by category</h2>
-              <Link to="/menu">
-                Full menu <ArrowRight size={17} />
-              </Link>
-            </div>
-            <div className="chips">
-              {source.categories.filter(({ id }) => id !== "pizza").slice(0, 8).map((cat) => (
-                <Link to={"/menu/" + cat.id} key={cat.id}>
-                  {cat.name}
-                </Link>
-              ))}
-            </div>
-          </>
-        ) : null}
-        {source ? (
-          <>
-            <h2>Popular picks</h2>
-            <Grid
-              items={liveProducts
-                .filter((x) => x.bestseller)
-                .sort(
-                  (a, b) =>
-                    Number(b.id === "crispy-chicken-burger") -
-                    Number(a.id === "crispy-chicken-burger"),
-                )
-                .slice(0, 4)
-                .map((p) => translated(p, shop.lang))}
-            />
-          </>
-        ) : (
-          !shop.loadError && <Loading />
-        )}
-        {source?.reviews.length ? (
-          <>
-            <h2>Customer reviews</h2>
-            <div className="summary-grid">
-              {source.reviews.map((r, i) => (
-                <article key={i} className="panel">
-                  <strong>
-                    {r.stars} / 5 {r.sample ? "· Sample review" : ""}
-                  </strong>
-                  <p>{r.comment}</p>
-                </article>
-              ))}
-            </div>
-          </>
-        ) : null}
-        <div className="promo">
-          <div>
-            <h2>Combos and offers</h2>
-            <p>Discover meal deals from the kitchen.</p>
-          </div>
-          <Link className="button" to="/offers">
-            See offers <ArrowRight size={18} />
-          </Link>
-        </div>
-        <div className="section summary-grid">
-          <article className="panel">
-            <h2>About Meredian Cafe</h2>
-            <p>
-              {details.about ||
-                "Burgers, shawarma, kottu and more for dine-in and takeaway."}
-            </p>
-            <Link to="/about">
-              About the cafe <ArrowRight size={17} />
-            </Link>
-          </article>
-          <article className="panel">
-            <h2>Visit the cafe</h2>
-            <p>{details.hours || "Opening hours to be confirmed."}</p>
-            {details.address && <p>{details.address}</p>}
-            {details.phone && <p>{details.phone}</p>}
-            <Link to="/contact">
-              Contact and location <ArrowRight size={17} />
-            </Link>
-          </article>
-        </div>
-      </section>
+      ) : null}
     </>
   );
 }
@@ -533,7 +459,7 @@ function MenuPage({ shop, offers = false }: { shop: Shop; offers?: boolean }) {
             <section aria-labelledby="menu-preview-heading">
               <h2 id="menu-preview-heading">More dishes to browse</h2>
               <p>Ask the cafe for current prices and availability.</p>
-              <PreviewProductGrid items={unpricedProducts} />
+              <Grid items={unpricedProducts} />
             </section>
           )}
         </>
@@ -562,6 +488,7 @@ function ProductPage({ shop }: { shop: Shop }) {
   );
 
   const [query] = useSearchParams();
+  const action = query.get("action");
   const edit = query.has("edit") ? Number(query.get("edit")) : -1;
   const current = shop.cart[edit]?.productId === productId ? shop.cart[edit] : undefined;
   const navigate = useNavigate();
@@ -572,8 +499,22 @@ function ProductPage({ shop }: { shop: Shop }) {
   const availabilityDialog = useRef<HTMLDialogElement>(null);
   const orderDialog = useRef<HTMLDialogElement>(null);
   const product = shop.menu?.products.find((x) => x.id === productId && isCustomerDish(x));
+  const menuReady = Boolean(shop.menu || shop.loadError);
+  useEffect(() => {
+    if (!action || !menuReady) return;
+    const frame = requestAnimationFrame(() => document.getElementById("dish-order")?.scrollIntoView({ block: "start" }));
+    return () => cancelAnimationFrame(frame);
+  }, [action, menuReady]);
   if (productId && ((!shop.menu && shop.loadError) || (shop.menu && !product && previewProducts.some(({ id }) => id === productId))))
-    return <PreviewDish id={productId} />;
+    return <PreviewDish id={productId} addToCart={(line) => {
+      shop.setInquiries((items) => {
+        const current = items.find((item) => item.productId === line.productId && item.size === line.size);
+        return current
+          ? items.map((item) => item === current ? { ...item, quantity: Math.min(20, item.quantity + 1) } : item)
+          : [...items, line];
+      });
+      navigate("/cart");
+    }} />;
   if (!product)
     return (
       <section className="shell section">
@@ -587,7 +528,13 @@ function ProductPage({ shop }: { shop: Shop }) {
       </section>
     );
   const p = translated(product, shop.lang);
-  const line = { productId: p.id, size, quantity, options, notes };
+  const line = {
+    productId: p.id,
+    size: Object.hasOwn(p, "full_price") ? size : undefined,
+    quantity,
+    options,
+    notes,
+  };
   const normalPrice = p.sale_price ?? p.price;
   const portionPrice = size === "full" ? p.full_price : normalPrice;
   const canOrder = Boolean(p.in_stock) && portionPrice != null;
@@ -642,6 +589,7 @@ function ProductPage({ shop }: { shop: Shop }) {
           {p.ingredients && <p>Ingredients · {p.ingredients}</p>}
           {p.allergens && <p>Allergens · {p.allergens}</p>}
           <form
+            id="dish-order"
             className="form"
             onSubmit={(e) => {
               e.preventDefault();
@@ -708,7 +656,7 @@ function ProductPage({ shop }: { shop: Shop }) {
                 onChange={(e) => setNotes(e.target.value)}
               />
             </label>
-            <div className="inline product-actions">
+            <div className="inline product-actions" data-action={action}>
               <button className="button" disabled={!canOrder}>
                 {canOrder
                   ? (edit >= 0 ? "Save changes" : "Add to cart") +
@@ -728,6 +676,7 @@ function ProductPage({ shop }: { shop: Shop }) {
                 Buy now
               </button>
             </div>
+            <p className="meta">Questions? <a href={cafePhoneLink}>{cafePhone}</a></p>
           </form>
         </div>
       </div>
@@ -770,7 +719,7 @@ function ProductPage({ shop }: { shop: Shop }) {
   );
 }
 function Cart({ shop }: { shop: Shop }) {
-  if (!shop.cart.length)
+  if (!shop.cart.length && !shop.inquiries.length)
     return (
       <section className="shell section">
         <h1>{shop.copy.cart}</h1>
@@ -852,7 +801,7 @@ function Cart({ shop }: { shop: Shop }) {
           </article>
         );
       })}
-      <div className="panel">
+      {shop.cart.length > 0 && <div className="panel">
         {hasUnavailablePortion ? (
           <p role="status">Edit or remove unavailable Full portions to continue.</p>
         ) : (
@@ -868,7 +817,35 @@ function Cart({ shop }: { shop: Shop }) {
             </Link>
           </>
         )}
-      </div>
+      </div>}
+      {shop.inquiries.length > 0 && <section className="panel inquiry-cart" aria-labelledby="inquiry-title">
+        <h2 id="inquiry-title">WhatsApp order request</h2>
+        <p>The cafe will confirm prices and availability for these dishes.</p>
+        {shop.inquiries.map((line, index) => {
+          const dish = previewProducts.find((product) => product.id === line.productId);
+          const name = dish?.name ?? line.productId;
+          return (
+            <div className="inquiry-line" key={line.productId + ":" + line.size}>
+              {dish && <DishPhoto dish={dish} alt="" loading="lazy" />}
+              <div>
+                <Link to={"/product/" + line.productId}>{name}</Link>
+                <p>{portionNames[line.size]} · Quantity {line.quantity}</p>
+              </div>
+              <button type="button" className="button secondary small" onClick={() =>
+                shop.setInquiries((items) => items.filter((_, itemIndex) => itemIndex !== index))
+              }>Remove</button>
+            </div>
+          );
+        })}
+        <a className="button whatsapp-buy" href={whatsappLink([
+          "Hello Meridien Cafe, I'd like to request these dishes for takeaway:",
+          ...shop.inquiries.map((line) => {
+            const dish = previewProducts.find((item) => item.id === line.productId);
+            return `${line.quantity} × ${dish?.name ?? line.productId} (${portionNames[line.size]})`;
+          }),
+          "Please confirm prices and availability.",
+        ].join("\n"))}>Send request on WhatsApp</a>
+      </section>}
     </section>
   );
 }
@@ -893,8 +870,16 @@ function Checkout({ shop }: { shop: Shop }) {
   const [busy, setBusy] = useState(false);
   const navigate = useNavigate();
   const form = useMemo(
-    () => ({ mode, method, coupon, notes, items: shop.cart }),
-    [mode, method, coupon, notes, shop.cart],
+    () => ({
+      mode, method, coupon, notes,
+      items: shop.cart.map((line) => {
+        const product = shop.menu?.products.find((item) => item.id === line.productId);
+        return line.size === "normal" && product && !Object.hasOwn(product, "full_price")
+          ? { ...line, size: undefined }
+          : line;
+      }),
+    }),
+    [mode, method, coupon, notes, shop.cart, shop.menu],
   );
   const fingerprint = JSON.stringify(form);
   const reviewed = quote?.fingerprint === fingerprint ? quote : null;
@@ -1195,7 +1180,11 @@ function Information({ shop, page }: { shop: Shop; page: string }) {
       <div className="panel">
         {page === "contact" ? (
           <>
-            {["hours", "address", "phone", "social"].map((key) => (
+            <p><a className="button" href={cafePhoneLink}><Phone size={17} /> {cafePhone}</a></p>
+            <a className="button whatsapp-buy" href={whatsappLink("Hello Meridien Cafe!")}>
+              <MessageCircle size={17} /> WhatsApp
+            </a>
+            {["hours", "address", "social"].filter((key) => details[key]).map((key) => (
               <p key={key}>
                 <strong>{title(key)} · </strong>
                 {details[key] || "To be confirmed"}

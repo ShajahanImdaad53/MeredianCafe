@@ -17,7 +17,8 @@ import {
   Sun,
   Utensils,
 } from "lucide-react";
-import { type CartLine, type Menu, saved, useData } from "./data";
+import { type CartLine, type InquiryLine, type Menu, saved, useData } from "./data";
+import { cafePhone, cafePhoneLink } from "./cafe-contact";
 import { Customer, Loading, type Shop } from "./shop";
 import en from "./i18n/en.json";
 import si from "./i18n/si.json";
@@ -34,6 +35,7 @@ function App() {
     location.pathname,
   );
   const [cart, setCart] = useState<CartLine[]>(() => saved("mc-cart", []));
+  const [inquiries, setInquiries] = useState<InquiryLine[]>(() => saved("mc-inquiries", []));
   const [theme, setTheme] = useState(() => saved("mc-theme", "light"));
   const [lang, setLang] = useState<keyof typeof languages>(() =>
     saved("mc-lang", "en"),
@@ -44,6 +46,9 @@ function App() {
   useEffect(() => {
     localStorage.setItem("mc-cart", JSON.stringify(cart));
   }, [cart]);
+  useEffect(() => {
+    localStorage.setItem("mc-inquiries", JSON.stringify(inquiries));
+  }, [inquiries]);
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     localStorage.setItem("mc-theme", JSON.stringify(theme));
@@ -69,11 +74,13 @@ function App() {
     loadError: menu.error,
     cart,
     setCart,
+    inquiries,
+    setInquiries,
     lang,
     copy,
     online,
   };
-  const count = cart.reduce((sum, item) => sum + item.quantity, 0);
+  const count = [...cart, ...inquiries].reduce((sum, item) => sum + item.quantity, 0);
   return (
     <>
       <a className="skip" href="#content">
@@ -164,7 +171,7 @@ function App() {
                     height="62"
                   />
                 </Link>
-                <p>Fresh Food. Great Taste. Better Experience.</p>
+                <p><a href={cafePhoneLink}>{cafePhone}</a></p>
               </div>
               <nav aria-label="Footer">
                 <Link to="/about">About</Link>

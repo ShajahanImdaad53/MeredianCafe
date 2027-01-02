@@ -1,7 +1,9 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { CategoryPhoto, DishPhoto, ProductPhotos } from "./catalog-photos";
-import { portionNames, type PortionSize } from "./data";
+import { portionNames, type InquiryLine, type PortionSize } from "./data";
+import { cafePhone, cafePhoneLink, whatsappLink } from "./cafe-contact";
+import { DishCard } from "./dish-card";
 import previewCatalog from "./menu-preview.json";
 
 const catalog: {
@@ -40,47 +42,36 @@ export const previewProducts = catalog
     items.map((item) => ({ ...item, id: item.id ?? dishId(item.name), category_id: id })),
   );
 
-export function PreviewProductGrid({ items }: { items: typeof previewProducts }) {
-  return (
-    <div className="food-grid">
-      {items.map((item) => (
-        <Link className="food-card" key={item.id} to={`/product/${item.id}?preview=1`}>
-          {item.image && <DishPhoto dish={item} alt="" loading="lazy" />}
-          <div className="food-info">
-            <h3>{item.name}</h3>
-            {item.description && <p>{item.description}</p>}
-          </div>
-        </Link>
-      ))}
-    </div>
-  );
-}
-
 export const sandwichPreview =
-  catalog.find(({ id }) => id === "sandwiches")?.items.flatMap((item) =>
-    item.featured ? [{ ...item, id: dishId(item.name) }] : [],
-  ) ?? [];
+  previewProducts.filter((item) => item.category_id === "sandwiches" && item.featured);
 
-export function PreviewDish({ id }: { id: string }) {
+export function PreviewDish({
+  id,
+  addToCart,
+}: {
+  id: string;
+  addToCart: (line: InquiryLine) => void;
+}) {
   const [size, setSize] = useState<PortionSize>("normal");
+  const [query] = useSearchParams();
   const item = previewProducts.find((product) => product.id === id);
   return (
     <section className="shell section">
       <Link to="/menu?view=all">Back to menu</Link>
       {item ? (
         <div className="product-layout">
-          {item.image && <div>
+          <div>
             <DishPhoto
               className="product-image"
               dish={item}
               alt={item.name}
             />
             <ProductPhotos id={id} />
-          </div>}
-          <div>
+          </div>
+          <div className="product-copy">
             <h1 className="product-title">{item.name}</h1>
             {item.description && <p>{item.description}</p>}
-            <fieldset>
+            <fieldset id="dish-order">
               <legend>Portion size</legend>
               <div className="inline">
                 {(["normal", "full"] as const).map((portion) => (
@@ -97,14 +88,23 @@ export function PreviewDish({ id }: { id: string }) {
               </div>
             </fieldset>
             <p role="status">
-              Ask the cafe for current prices and availability.
+              The cafe confirms prices and availability on WhatsApp.
             </p>
-            <a
-              className="button whatsapp-buy"
-              href={`https://wa.me/94779119797?text=${encodeURIComponent(`Hello Meridien Cafe, what is the price and takeaway availability for ${item.name} (${portionNames[size]})?`)}`}
-            >
-              Ask on WhatsApp
-            </a>
+            <div className="inline product-actions" data-action={query.get("action")}>
+              <button type="button" className="button" onClick={() => addToCart({ productId: id, size, quantity: 1 })}>
+                Add to cart
+              </button>
+              <a
+                className="button whatsapp-buy"
+                aria-describedby="preview-order-channel"
+                href={whatsappLink(`Hello Meridien Cafe, what is the price and takeaway availability for ${item.name} (${portionNames[size]})?`)}
+              >
+                Buy now
+              </a>
+            </div>
+            <p id="preview-order-channel" className="meta">
+              WhatsApp or call <a href={cafePhoneLink}>{cafePhone}</a>
+            </p>
           </div>
         </div>
       ) : (
@@ -183,7 +183,9 @@ export function MenuPreview({
       {groups.map(({ id, name, items }) => (
         <section key={id} aria-labelledby={`preview-${id}`}>
           <h2 id={`preview-${id}`}>{name}</h2>
-          <PreviewProductGrid items={items} />
+        <div className="food-grid">
+          {items.map((item) => <DishCard key={item.id} item={item} />)}
+        </div>
         </section>
       ))}
     </section>

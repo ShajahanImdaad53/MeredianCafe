@@ -48,7 +48,8 @@
         "image": "/images/covers/crispy-wings-cafe.webp"
       },
       {
-        "name": "BBQ Quarter"
+        "name": "BBQ Quarter",
+        "image": "/images/food/bbq-quarter.webp"
       }
     ]
   },
@@ -130,7 +131,8 @@
     "name": "Pasta",
     "items": [
       {
-        "name": "Chicken Pasta"
+        "name": "Chicken Pasta",
+        "image": "/images/food/chicken-pasta.webp"
       },
       {
         "name": "Spicy Chicken Pasta",
@@ -143,7 +145,8 @@
     "name": "Noodles",
     "items": [
       {
-        "name": "Chicken Noodles"
+        "name": "Chicken Noodles",
+        "image": "/images/food/chicken-noodles.webp"
       }
     ]
   },
@@ -171,16 +174,20 @@
         "id": "chocolate-brownie"
       },
       {
-        "name": "Dream Cake"
+        "name": "Dream Cake",
+        "image": "/images/food/dream-cake.webp"
       },
       {
-        "name": "Brownie Bites"
+        "name": "Brownie Bites",
+        "image": "/images/food/brownie-bites.webp"
       },
       {
-        "name": "Red Velvet Cake"
+        "name": "Red Velvet Cake",
+        "image": "/images/food/red-velvet-cake.webp"
       },
       {
-        "name": "Wattilappam"
+        "name": "Wattilappam",
+        "image": "/images/food/wattilappam.webp"
       }
     ]
   },

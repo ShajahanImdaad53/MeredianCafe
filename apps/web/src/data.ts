@@ -124,6 +124,11 @@ export type Menu = {
 };
 export const portionNames = { normal: "Normal", full: "Full" } as const;
 export type PortionSize = keyof typeof portionNames;
+export type InquiryLine = {
+  productId: string;
+  size: PortionSize;
+  quantity: number;
+};
 export type CartLine = {
   productId: string;
   size?: PortionSize;
