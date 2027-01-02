@@ -29,26 +29,32 @@
     "items": [
       {
         "name": "Crispy Chicken Bucket",
+        "description": "A bucket of golden fried chicken to share.",
         "image": "/images/food/crispy-chicken-bucket.webp"
       },
       {
         "name": "Crispy Chicken Small",
+        "description": "A small serving of golden, crunchy fried chicken.",
         "image": "/images/food/crispy-chicken-small.webp"
       },
       {
         "name": "Crispy Chicken Medium",
+        "description": "A medium serving of crispy fried chicken.",
         "image": "/images/food/crispy-chicken-medium.webp"
       },
       {
         "name": "Crispy Chicken Large",
+        "description": "A large serving of crispy fried chicken.",
         "image": "/images/food/fried-chicken-cafe.webp"
       },
       {
         "name": "Crispy Wings",
+        "description": "Chicken wings fried until golden and crisp.",
         "image": "/images/covers/crispy-wings-cafe.webp"
       },
       {
         "name": "BBQ Quarter",
+        "description": "A quarter chicken grilled with a smoky barbecue glaze.",
         "image": "/images/food/bbq-quarter.webp"
       }
     ]
@@ -65,10 +71,12 @@
       },
       {
         "name": "Cheese Kottu",
+        "description": "Chopped roti tossed with vegetables and melted cheese.",
         "image": "/images/food/cheese-kottu.webp"
       },
       {
         "name": "Vegetable Kottu",
+        "description": "Chopped roti stir-fried with vegetables and spices.",
         "image": "/images/food/vegetable-kottu.webp"
       }
     ]
@@ -79,18 +87,22 @@
     "items": [
       {
         "name": "Special Nasi Goreng",
+        "description": "Indonesian-style fried rice with a savory blend of spices.",
         "image": "/images/covers/special-naasi.webp"
       },
       {
         "name": "Chicken Fried Rice",
+        "description": "Wok-fried rice tossed with chicken and vegetables.",
         "image": "/images/food/chicken-fried-rice-cafe.webp"
       },
       {
         "name": "Egg Fried Rice",
+        "description": "Fried rice tossed with egg and vegetables.",
         "image": "/images/food/egg-fried-rice.webp"
       },
       {
         "name": "Vegetable Fried Rice",
+        "description": "Wok-fried rice with a mix of vegetables.",
         "image": "/images/food/vegetable-fried-rice.webp"
       }
     ]
@@ -101,26 +113,31 @@
     "items": [
       {
         "name": "Arabian Sandwich",
+        "description": "An Arabian-style sandwich with a seasoned filling.",
         "image": "/images/food/arabian-sandwich.webp",
         "featured": true
       },
       {
         "name": "Bread Chicken",
+        "description": "Soft bread filled with seasoned chicken.",
         "image": "/images/food/bread-chicken.webp",
         "featured": true
       },
       {
         "name": "Chicken Layer",
+        "description": "Seasoned chicken layered between toasted bread.",
         "image": "/images/food/chicken-layer.webp",
         "featured": true
       },
       {
         "name": "French Chicken",
+        "description": "A toasted French-style sandwich with chicken filling.",
         "image": "/images/food/french-chicken.webp",
         "featured": true
       },
       {
         "name": "Naan Chicken",
+        "description": "Soft naan wrapped around a seasoned chicken filling.",
         "image": "/images/food/naan-chicken.webp",
         "featured": true
       }
@@ -132,10 +149,12 @@
     "items": [
       {
         "name": "Chicken Pasta",
+        "description": "Pasta tossed with chicken in a savory sauce.",
         "image": "/images/food/chicken-pasta.webp"
       },
       {
         "name": "Spicy Chicken Pasta",
+        "description": "Pasta and chicken tossed in a spicy sauce.",
         "image": "/images/food/spicy-chicken-pasta.webp"
       }
     ]
@@ -146,6 +165,7 @@
     "items": [
       {
         "name": "Chicken Noodles",
+        "description": "Stir-fried noodles tossed with chicken and vegetables.",
         "image": "/images/food/chicken-noodles.webp"
       }
     ]
@@ -156,10 +176,12 @@
     "items": [
       {
         "name": "French Fries",
+        "description": "Golden potato fries with a crisp bite.",
         "image": "/images/food/french-fries-cafe.webp"
       },
       {
         "name": "Chili Garlic Fries",
+        "description": "Crispy fries tossed with chili and garlic.",
         "image": "/images/food/chili-garlic-fries.webp"
       }
     ]
@@ -170,23 +192,28 @@
     "items": [
       {
         "name": "Brownie",
+        "description": "A rich chocolate brownie with a fudgy center.",
         "image": "/images/food/chocolate-brownie.webp",
         "id": "chocolate-brownie"
       },
       {
         "name": "Dream Cake",
+        "description": "Layers of rich chocolate cake and smooth chocolate filling.",
         "image": "/images/food/dream-cake.webp"
       },
       {
         "name": "Brownie Bites",
+        "description": "Bite-sized pieces of fudgy chocolate brownie.",
         "image": "/images/food/brownie-bites.webp"
       },
       {
         "name": "Red Velvet Cake",
+        "description": "Soft red velvet sponge layered with creamy frosting.",
         "image": "/images/food/red-velvet-cake.webp"
       },
       {
         "name": "Wattilappam",
+        "description": "A Sri Lankan coconut custard sweetened with jaggery.",
         "image": "/images/food/wattilappam.webp"
       }
     ]
@@ -203,10 +230,12 @@
       },
       {
         "name": "Vanilla Milkshake",
+        "description": "A cold, creamy vanilla milkshake.",
         "image": "/images/food/vanilla-milkshake.webp"
       },
       {
         "name": "Strawberry Milkshake",
+        "description": "A creamy milkshake with a sweet strawberry flavor.",
         "image": "/images/food/strawberry-milkshake.webp"
       }
     ]
@@ -217,14 +246,17 @@
     "items": [
       {
         "name": "Mango Juice",
+        "description": "A chilled mango drink with a sweet tropical flavor.",
         "image": "/images/food/mango-juice.webp"
       },
       {
         "name": "Lime Juice",
+        "description": "A chilled lime drink with a bright citrus taste.",
         "image": "/images/food/lime-juice.webp"
       },
       {
         "name": "Pineapple Juice",
+        "description": "A chilled pineapple drink with a sweet, tangy taste.",
         "image": "/images/food/pineapple-juice.webp"
       }
     ]
@@ -235,14 +267,17 @@
     "items": [
       {
         "name": "Cola",
+        "description": "A chilled, fizzy cola.",
         "image": "/images/food/cola.webp"
       },
       {
         "name": "Ginger Beer",
+        "description": "A fizzy soft drink with a warming ginger kick.",
         "image": "/images/food/ginger-beer.webp"
       },
       {
         "name": "Sparkling Water",
+        "description": "Chilled water with refreshing bubbles.",
         "image": "/images/food/sparkling-water.webp"
       }
     ]
@@ -253,14 +288,17 @@
     "items": [
       {
         "name": "Chicken Burger Combo",
+        "description": "A chicken burger served with fries.",
         "image": "/images/food/chicken-burger-combo.webp"
       },
       {
         "name": "Shawarma and Fries",
+        "description": "Chicken shawarma served with crispy fries.",
         "image": "/images/food/shawarma-and-fries.webp"
       },
       {
         "name": "Kottu Lunch Combo",
+        "description": "A lunch combo with kottu as the main dish.",
         "image": "/images/food/kottu-lunch-combo.webp"
       }
     ]
@@ -271,10 +309,12 @@
     "items": [
       {
         "name": "Chicken and Fries Deal",
+        "description": "Crispy fried chicken served with golden fries.",
         "image": "/images/food/chicken-and-fries-deal.webp"
       },
       {
         "name": "Double Burger Deal",
+        "description": "Two burgers in one meal deal.",
         "image": "/images/food/double-burger-deal.webp"
       }
     ]

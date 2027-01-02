@@ -176,6 +176,8 @@ it("publishes editable Medium and Large prices for every catalog dish", async ()
       expect(product, id).toBeDefined();
       expect(product.price, id).toBeGreaterThan(0);
       expect(product.full_price, id).toBeGreaterThan(product.price);
+      expect(product.description, id).toBe(dish.description);
+      expect(product.description.trim(), id).not.toBe("");
     }
   }
   const fries = menu.products.find((product: { id: string }) => product.id === "french-fries");
@@ -189,6 +191,16 @@ it("publishes editable Medium and Large prices for every catalog dish", async ()
   expect((await guest("/menu")).data.products).toContainEqual(
     expect.objectContaining({ id: "chicken-noodles", name: "Chicken Noodles", ...payload }),
   );
+});
+
+it("fills blank menu descriptions and preserves existing wording and prices", () => {
+  db.exec(`UPDATE products SET description='Cafe house recipe.' WHERE id='chicken-kottu';
+    UPDATE products SET description=char(9) || ' ' WHERE id='chicken-noodles';`);
+  db.exec(readFileSync("database/migrations/0013_catalog_descriptions.sql", "utf8"));
+  expect(db.prepare("SELECT description, price FROM products WHERE id='chicken-kottu'").get())
+    .toEqual({ description: "Cafe house recipe.", price: 139000 });
+  expect(db.prepare("SELECT description, price FROM products WHERE id='chicken-noodles'").get())
+    .toEqual({ description: "Stir-fried noodles tossed with chicken and vegetables.", price: 119000 });
 });
 
 it("reports the Worker unavailable when restaurant settings are missing", async () => {
