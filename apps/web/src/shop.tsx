@@ -33,7 +33,7 @@ import {
 } from "react-router-dom";
 import {
   ArrowRight,
-  MessageCircle,
+  MapPin,
   Phone,
   Search,
   ShoppingBag,
@@ -174,15 +174,18 @@ function Home({ shop }: { shop: Shop }) {
           </div>
         </article>
         <article className="home-contact-panel">
-          <h2>Visit the cafe</h2>
+          <div className="home-contact-heading">
+            <span><MapPin size={22} aria-hidden="true" /></span>
+            <h2>Visit the cafe</h2>
+          </div>
           {details.hours && <p>{details.hours}</p>}
           {details.address && <p>{details.address}</p>}
-          <div className="inline">
-            <a className="button secondary" href={cafePhoneLink}>
+          <div className="home-contact-actions">
+            <a className="home-contact-call" href={cafePhoneLink}>
               <Phone size={17} aria-hidden="true" /> {cafePhone}
             </a>
-            <a className="button whatsapp-buy" href={whatsappLink("Hello Meridien Cafe!")}>
-              <MessageCircle size={17} aria-hidden="true" /> WhatsApp
+            <a className="button whatsapp-buy desktop-whatsapp" href={whatsappLink()}>
+              <img src="/images/whatsapp.svg" width="17" height="17" alt="" /> WhatsApp
             </a>
           </div>
           <Link to="/contact">Contact and location <ArrowRight size={17} /></Link>
@@ -1169,8 +1172,8 @@ function Information({ shop, page }: { shop: Shop; page: string }) {
         {page === "contact" ? (
           <>
             <p><a className="button" href={cafePhoneLink}><Phone size={17} /> {cafePhone}</a></p>
-            <a className="button whatsapp-buy" href={whatsappLink("Hello Meridien Cafe!")}>
-              <MessageCircle size={17} /> WhatsApp
+            <a className="button whatsapp-buy desktop-whatsapp" href={whatsappLink()}>
+              <img src="/images/whatsapp.svg" width="17" height="17" alt="" /> WhatsApp
             </a>
             {["hours", "address", "social"].filter((key) => details[key]).map((key) => (
               <p key={key}>

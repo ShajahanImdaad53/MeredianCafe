@@ -10,15 +10,15 @@ import {
 } from "react-router-dom";
 import {
   ChefHat,
-  CircleHelp,
   House,
   Moon,
+  ReceiptText,
   ShoppingBag,
   Sun,
   Utensils,
 } from "lucide-react";
 import { type CartLine, type InquiryLine, type Menu, saved, useData } from "./data";
-import { cafePhone, cafePhoneLink } from "./cafe-contact";
+import { cafePhone, cafePhoneLink, whatsappLink } from "./cafe-contact";
 import { Customer, Loading, type Shop } from "./shop";
 import en from "./i18n/en.json";
 import si from "./i18n/si.json";
@@ -184,22 +184,28 @@ function App() {
               </nav>
             </div>
           </footer>
+          <a className="mobile-whatsapp" href={whatsappLink()} aria-label="Chat on WhatsApp">
+            <img src="/images/whatsapp.svg" width="25" height="25" alt="" />
+          </a>
           <nav aria-label="Mobile navigation" className="mobile-nav">
             <NavLink to="/" end>
-              <House size={19} />
+              <span className="mobile-nav-icon"><House size={20} aria-hidden="true" /></span>
               Home
             </NavLink>
             <NavLink to="/menu?view=all">
-              <Utensils size={18} />
+              <span className="mobile-nav-icon"><Utensils size={19} aria-hidden="true" /></span>
               {copy.menu}
             </NavLink>
             <NavLink to="/my-orders">
-              <CircleHelp size={18} />
+              <span className="mobile-nav-icon"><ReceiptText size={20} aria-hidden="true" /></span>
               {copy.orders}
             </NavLink>
-            <NavLink to="/cart">
-              <ShoppingBag size={18} />
-              {copy.cart} · {count}
+            <NavLink to="/cart" aria-label={count > 0 ? `${copy.cart} (${count})` : copy.cart}>
+              <span className="mobile-nav-icon">
+                <ShoppingBag size={20} aria-hidden="true" />
+                {count > 0 && <span className="mobile-cart-count" aria-hidden="true">{count}</span>}
+              </span>
+              {copy.cart}
             </NavLink>
           </nav>
         </>

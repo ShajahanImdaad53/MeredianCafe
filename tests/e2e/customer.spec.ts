@@ -1,4 +1,25 @@
 import { expect, test } from "@playwright/test";
+test("shows an icon-only WhatsApp shortcut above the mobile navigation", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.route("https://wa.me/**", (route) => route.fulfill({ body: "WhatsApp" }));
+  await page.goto("/");
+  const shortcut = page.getByRole("link", { name: "Chat on WhatsApp" });
+  const navigation = page.getByRole("navigation", { name: "Mobile navigation" });
+  await expect(shortcut).toBeVisible();
+  await expect(shortcut).toHaveText("");
+  await expect(shortcut.locator("img")).not.toHaveJSProperty("naturalWidth", 0);
+  await expect(navigation.getByRole("link", { name: "Home" })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("link", { name: "WhatsApp", exact: true })).toHaveCount(0);
+  const buttonBounds = await shortcut.boundingBox();
+  const navBounds = await navigation.boundingBox();
+  expect(buttonBounds).not.toBeNull();
+  expect(navBounds).not.toBeNull();
+  expect(buttonBounds!.y + buttonBounds!.height).toBeLessThan(navBounds!.y);
+  expect(buttonBounds!.x + buttonBounds!.width).toBeCloseTo(navBounds!.x + navBounds!.width);
+  await shortcut.click();
+  await page.waitForURL("https://wa.me/94779119797");
+});
+
 test("automatically rotates the featured dishes without slideshow controls", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.clock.install();
