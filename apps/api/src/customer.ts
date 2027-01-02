@@ -158,7 +158,7 @@ async function quote(c: Ctx, form: z.infer<typeof checkout>) {
       const portionPrice =
         item.size === "full" ? product.full_price : product.sale_price ?? product.price;
       if (portionPrice === null)
-        fail(409, "The Full portion is no longer available.");
+        fail(409, "The Large portion is no longer available.");
       const price =
         portionPrice + options.reduce((sum, option) => sum + option.price, 0);
       return { ...item, product, selected: options, price };
@@ -247,7 +247,7 @@ customer.post("/orders", async (c) => {
   ];
   for (const item of pricing.items) {
     const itemId = crypto.randomUUID();
-    const portion = item.size === "full" ? " (Full)" : item.size === "normal" ? " (Normal)" : "";
+    const portion = item.size === "full" ? " (Large)" : item.size === "normal" ? " (Medium)" : "";
     statements.push(
       sql(
         c,

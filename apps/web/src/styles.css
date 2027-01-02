@@ -614,6 +614,10 @@ footer nav {
   text-align: center;
   font-size: 0.85rem;
 }
+.order-action-error {
+  grid-column: 1 / -1;
+  color: var(--error);
+}
 #dish-order {
   scroll-margin-top: 7rem;
 }
@@ -957,6 +961,13 @@ footer nav a {
 }
 .admin-content > .form {
   margin-top: 1rem;
+}
+.admin-content {
+  min-width: 0;
+}
+.admin-edit-prices {
+  display: flex;
+  margin-top: 0.35rem;
 }
 .admin-product-photo {
   object-fit: cover;

@@ -32,6 +32,17 @@ const imagePath = z
     /^(?:\/images\/[\w/.-]+|\/api\/images\/[a-f0-9]+\.(?:jpg|png|webp))?$/,
   );
 const translation = z.object({ name: label, description: short }).partial();
+const productPricing = z.object({
+  price: money,
+  sale_price: money.nullable(),
+  full_price: money.nullable().optional(),
+})
+  .refine((p) => p.sale_price === null || p.sale_price <= p.price, {
+    message: "The Medium sale price must be at most the Medium price.",
+  })
+  .refine((p) => p.full_price !== (p.sale_price ?? p.price), {
+    message: "Medium and Large prices must be different.",
+  });
 const collections = {
   categories: {
     table: "categories",
@@ -39,16 +50,12 @@ const collections = {
   },
   products: {
     table: "products",
-    schema: z
-      .object({
+    schema: productPricing.safeExtend({
         category_id: identifier,
         sku: label,
         name: label,
         description: short,
         image: imagePath,
-        price: money,
-        sale_price: money.nullable(),
-        full_price: money.nullable().optional(),
         minutes: z.number().int().min(1).max(180),
         available: bit,
         bestseller: bit,
@@ -71,10 +78,6 @@ const collections = {
               return false;
             }
           }),
-      })
-      .refine((p) => p.sale_price === null || p.sale_price <= p.price)
-      .refine((p) => p.full_price !== (p.sale_price ?? p.price), {
-        message: "Full and Normal prices must be different.",
       }),
   },
   modifiers: {
@@ -119,6 +122,19 @@ const collections = {
     }),
   },
 };
+admin.patch("/products/:id/prices", async (c) => {
+  const id = identifier.safeParse(c.req.param("id"));
+  if (!id.success) fail(422, "Invalid product ID.");
+  const prices = await input(c, productPricing.safeExtend({ full_price: money.nullable() }).strict());
+  const [result] = await c.env.DB.batch([
+    sql(c, "UPDATE products SET price=?,sale_price=?,full_price=? WHERE id=? AND retired=0",
+      prices.price, prices.sale_price, prices.full_price, id.data),
+    sql(c, "INSERT INTO audit_logs(actor,action,target) SELECT ?,?,? WHERE changes()=1",
+      c.get("staff").id, "products.prices.save", id.data),
+  ]);
+  if (!result.meta.changes) fail(404, "Product not found.");
+  return c.json({ ok: true });
+});
 for (const [path, config] of Object.entries(collections)) {
   admin.get("/" + path, async (c) =>
     c.json(

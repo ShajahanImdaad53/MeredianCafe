@@ -122,7 +122,7 @@ export type Menu = {
   settings: { details: string; tax_bps: number; service_bps: number };
   reviews: { stars: number; comment: string; sample: number }[];
 };
-export const portionNames = { normal: "Normal", full: "Full" } as const;
+export const portionNames = { normal: "Medium", full: "Large" } as const;
 export type PortionSize = keyof typeof portionNames;
 export type InquiryLine = {
   productId: string;

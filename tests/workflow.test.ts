@@ -103,7 +103,7 @@ beforeEach(async () => {
   db.prepare(
     "INSERT INTO restaurant_tables(id,number,capacity,qr) VALUES ('t1','01',4,?)",
   ).run(qr);
-  db.exec(`INSERT INTO categories VALUES ('burgers','Burgers',1);
+  db.exec(`INSERT OR IGNORE INTO categories VALUES ('burgers','Burgers',1);
     INSERT INTO products(id,category_id,sku,name,price,minutes) VALUES ('burger','burgers','SKU','Chicken Burger',100000,15);
     INSERT INTO customization_options(id,product_id,name,price) VALUES ('cheese','burger','Cheese',10000);
     INSERT INTO ingredients(id,name,unit,cost) VALUES ('bun','Bun','each',3000);
@@ -158,9 +158,37 @@ it("prices each portion on the Worker and snapshots the chosen size", async () =
   expect(quote.data.subtotal).toBe(410000);
   expect((await guest("/orders", payload)).status).toBe(201);
   expect(db.prepare("SELECT name, price FROM order_items ORDER BY price").all()).toEqual([
-    { name: "Chicken Burger (Normal)", price: 90000 },
-    { name: "Chicken Burger (Full)", price: 160000 },
+    { name: "Chicken Burger (Medium)", price: 90000 },
+    { name: "Chicken Burger (Large)", price: 160000 },
   ]);
+});
+
+it("publishes editable Medium and Large prices for every catalog dish", async () => {
+  const owner = browser();
+  const guest = browser();
+  await owner("/auth/login", { username: "owner", password });
+  const catalog = JSON.parse(readFileSync("apps/web/src/menu-preview.json", "utf8"));
+  const menu = (await guest("/menu")).data;
+  for (const category of catalog) {
+    for (const dish of category.items) {
+      const id = dish.id ?? dish.name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+      const product = menu.products.find((item: { id: string }) => item.id === id);
+      expect(product, id).toBeDefined();
+      expect(product.price, id).toBeGreaterThan(0);
+      expect(product.full_price, id).toBeGreaterThan(product.price);
+    }
+  }
+  const fries = menu.products.find((product: { id: string }) => product.id === "french-fries");
+  expect(fries.price).toBe(50000);
+
+  const path = "/admin/products/chicken-noodles/prices";
+  const payload = { price: 120050, sale_price: 115000, full_price: 170050 };
+  expect((await guest(path, payload, { method: "PATCH" })).status).toBe(401);
+  expect((await owner(path, { ...payload, full_price: payload.sale_price }, { method: "PATCH" })).status).toBe(422);
+  expect((await owner(path, payload, { method: "PATCH" })).status).toBe(200);
+  expect((await guest("/menu")).data.products).toContainEqual(
+    expect.objectContaining({ id: "chicken-noodles", name: "Chicken Noodles", ...payload }),
+  );
 });
 
 it("reports the Worker unavailable when restaurant settings are missing", async () => {
@@ -178,7 +206,8 @@ it("reports the Worker unavailable when restaurant settings are missing", async 
 
 it("hides retired products and rejects orders for retired or unpriced dishes", async () => {
   const guest = browser();
-  db.exec("UPDATE products SET retired=1 WHERE id='burger'");
+  db.exec(`UPDATE products SET retired=1 WHERE id='burger';
+    UPDATE products SET available=0, price=0, full_price=NULL WHERE id='chicken-noodles';`);
   const { data: menu } = await guest("/menu");
   expect(menu.products.map((product: { id: string }) => product.id))
     .not.toEqual(expect.arrayContaining(["burger"]));

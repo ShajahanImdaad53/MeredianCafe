@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { CategoryPhoto, DishPhoto, ProductPhotos } from "./catalog-photos";
 import { portionNames, type InquiryLine, type PortionSize } from "./data";
-import { cafePhone, cafePhoneLink, whatsappLink } from "./cafe-contact";
+import { cafePhone, cafePhoneLink, takeawayInquiry } from "./cafe-contact";
 import { DishCard } from "./dish-card";
 import previewCatalog from "./menu-preview.json";
 
@@ -97,7 +97,7 @@ export function PreviewDish({
               <a
                 className="button whatsapp-buy"
                 aria-describedby="preview-order-channel"
-                href={whatsappLink(`Hello Meridien Cafe, what is the price and takeaway availability for ${item.name} (${portionNames[size]})?`)}
+                href={takeawayInquiry(item.name, portionNames[size])}
               >
                 Buy now
               </a>

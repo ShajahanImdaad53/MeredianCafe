@@ -43,6 +43,14 @@ const sections = [
   "audit-logs",
 ];
 const productPrices = ["price", "sale_price", "full_price"];
+const priceLabels: Record<string, string> = {
+  price: "Medium price",
+  sale_price: "Medium sale price",
+  full_price: "Large price",
+};
+function priceInMinorUnits(value: FormDataEntryValue | null) {
+  return value == null || value === "" ? null : Math.round(Number(value) * 100);
+}
 const forms: Record<string, Field[]> = {
   categories: [
     ["name", "text", ""],
@@ -129,7 +137,7 @@ function FieldInput({
   const [name, kind, fallback] = field;
   const value = row[name] ?? fallback ?? "";
   const label =
-    (rupees && name === "price" ? "Normal price" : title(name.replaceAll("_", " "))) +
+    ((rupees && priceLabels[name]) || title(name.replaceAll("_", " "))) +
     (rupees
       ? " (LKR)"
       : ["price", "sale_price", "cost"].includes(name)
@@ -170,7 +178,7 @@ function FieldInput({
       <input
         name={name}
         type={
-          kind === "number" || name === "sale_price"
+          rupees || kind === "number"
             ? "number"
             : kind === "password"
               ? "password"
@@ -192,6 +200,7 @@ function Management({ section }: { section: string }) {
     "/admin/" + section,
   );
   const [selected, select] = useState<RecordData | null>(null);
+  const [pricing, setPricing] = useState<RecordData | null>(null);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [imageFile, setImageFile] = useState<File | null>(null);
@@ -214,14 +223,33 @@ function Management({ section }: { section: string }) {
     return () => URL.revokeObjectURL(preview);
   }, [imageFile]);
   useEffect(() => {
-    if (products && selected) editor.current?.scrollIntoView({ block: "start" });
-  }, [products, selected]);
+    if (products && (selected || pricing)) editor.current?.scrollIntoView({ block: "start" });
+  }, [products, selected, pricing]);
   const details =
     settings && data && !Array.isArray(data)
       ? { ...data, ...JSON.parse(String(data.details || "{}")) }
       : null;
   const row = details || selected;
   const fields = forms[section];
+  async function savePrices(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!pricing) return;
+    const form = new FormData(event.currentTarget);
+    setMessage("");
+    setBusy(true);
+    try {
+      await api("/admin/products/" + encodeURIComponent(String(pricing.id)) + "/prices", "PATCH",
+        Object.fromEntries(productPrices.map((name) => [name, priceInMinorUnits(form.get(name))])),
+      );
+      reload();
+      setPricing(null);
+      setMessage("Prices saved.");
+    } catch (error) {
+      setMessage((error as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
   async function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = new FormData(e.currentTarget);
@@ -232,7 +260,7 @@ function Management({ section }: { section: string }) {
       const value = form.get(key);
       if (type === "password" && !value) continue;
       if (products && productPrices.includes(key)) {
-        payload[key] = value === "" ? null : Math.round(Number(value) * 100);
+        payload[key] = priceInMinorUnits(value);
         continue;
       }
       payload[key] =
@@ -291,6 +319,7 @@ function Management({ section }: { section: string }) {
           disabled={busy}
           onClick={() => {
             select({});
+            setPricing(null);
             setImageFile(null);
             setImagePreview("");
             setMessage("");
@@ -298,6 +327,20 @@ function Management({ section }: { section: string }) {
         >
           New {products ? "product" : section === "categories" ? "category" : "record"}
         </button>
+      )}
+      {products && pricing && (
+        <form className="panel form" ref={editor} key={String(pricing.id)} onSubmit={savePrices}>
+          <h2>Edit prices for {pricing.name}</h2>
+          <div className="inline">
+            {fields.filter(([name]) => productPrices.includes(name)).map((field) => (
+              <FieldInput key={field[0]} row={pricing} field={field} rupees />
+            ))}
+          </div>
+          <div className="inline">
+            <button className="button" disabled={busy}>Save prices</button>
+            <button type="button" disabled={busy} onClick={() => setPricing(null)}>Cancel</button>
+          </div>
+        </form>
       )}
       {row && (
         <form
@@ -392,9 +435,9 @@ function Management({ section }: { section: string }) {
                 {section === "products" ? (
                   <>
                     <th>Photo</th>
-                    <th>Normal price</th>
-                    <th>Sale price</th>
-                    <th>Full price</th>
+                    <th>Medium price</th>
+                    <th>Medium sale price</th>
+                    <th>Large price</th>
                     <th>Availability</th>
                   </>
                 ) : (
@@ -413,6 +456,20 @@ function Management({ section }: { section: string }) {
                       r.label ||
                       r.product_id ||
                       r.order_id}
+                    {products && (
+                      <button
+                        className="button secondary small admin-edit-prices"
+                        disabled={busy}
+                        onClick={() => {
+                          select(null);
+                          setPricing(r);
+                          setImageFile(null);
+                          setMessage("");
+                        }}
+                      >
+                        Edit prices
+                      </button>
+                    )}
                   </td>
                   {section === "products" ? (
                     <>
@@ -452,6 +509,7 @@ function Management({ section }: { section: string }) {
                       disabled={busy}
                       onClick={() => {
                         select(r);
+                        setPricing(null);
                         setImageFile(null);
                         setImagePreview("");
                         setMessage("");

@@ -497,7 +497,6 @@ function ProductPage({ shop }: { shop: Shop }) {
   const [quantity, setQuantity] = useState(current?.quantity ?? 1);
   const [notes, setNotes] = useState(current?.notes ?? "");
   const availabilityDialog = useRef<HTMLDialogElement>(null);
-  const orderDialog = useRef<HTMLDialogElement>(null);
   const product = shop.menu?.products.find((x) => x.id === productId && isCustomerDish(x));
   const menuReady = Boolean(shop.menu || shop.loadError);
   useEffect(() => {
@@ -590,6 +589,7 @@ function ProductPage({ shop }: { shop: Shop }) {
           {p.allergens && <p>Allergens · {p.allergens}</p>}
           <form
             id="dish-order"
+            aria-label={`Order ${p.name}`}
             className="form"
             onSubmit={(e) => {
               e.preventDefault();
@@ -664,17 +664,12 @@ function ProductPage({ shop }: { shop: Shop }) {
                     currency(moneyLine(shop.menu, line))
                   : "Add to cart"}
               </button>
-              <button
-                type="button"
-                className="button whatsapp-buy"
-                disabled={!canOrder || !shop.online}
-                onClick={(event) => {
-                  if (event.currentTarget.form?.reportValidity())
-                    orderDialog.current?.showModal();
-                }}
-              >
-                Buy now
-              </button>
+              <WhatsAppOrder
+                item={line}
+                name={p.name + " (" + portionNames[size] + ")"}
+                options={available}
+                available={canOrder && shop.online}
+              />
             </div>
             <p className="meta">Questions? <a href={cafePhoneLink}>{cafePhone}</a></p>
           </form>
@@ -697,13 +692,6 @@ function ProductPage({ shop }: { shop: Shop }) {
           <button className="button">Back to dish</button>
         </form>
       </dialog>
-      <WhatsAppOrder
-        dialog={orderDialog}
-        item={line}
-        name={p.name + " (" + portionNames[size] + ")"}
-        options={available}
-        available={canOrder && shop.online}
-      />
       {suggested.data?.length ? (
         <>
           <h2>Pairs well with</h2>
@@ -766,7 +754,7 @@ function Cart({ shop }: { shop: Shop }) {
             <div>
               <strong>
                 {x.size === "full" && product?.full_price == null
-                  ? "Full portion unavailable"
+                  ? "Large portion unavailable"
                   : currency(moneyLine(shop.menu, x))}
               </strong>
               <label>
@@ -803,7 +791,7 @@ function Cart({ shop }: { shop: Shop }) {
       })}
       {shop.cart.length > 0 && <div className="panel">
         {hasUnavailablePortion ? (
-          <p role="status">Edit or remove unavailable Full portions to continue.</p>
+          <p role="status">Edit or remove unavailable Large portions to continue.</p>
         ) : (
           <>
             <h3>

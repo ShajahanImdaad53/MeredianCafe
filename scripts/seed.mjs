@@ -1,94 +1,11 @@
 import { randomBytes } from "node:crypto";
 import { executeLocal, literal } from "./local-db.mjs";
 import previewCatalog from "../apps/web/src/menu-preview.json" with { type: "json" };
-const catalog = [
-  [
-    "Burgers",
-    ["Crispy Chicken Burger", 1190],
-  ],
-  [
-    "Shawarma",
-    ["Chicken Shawarma", 1090],
-  ],
-  [
-    "Fried Chicken",
-    ["Crispy Chicken Bucket", 2990],
-  ],
-  [
-    "Kottu",
-    ["Chicken Kottu", 1390],
-    ["Cheese Kottu", 1590],
-    ["Vegetable Kottu", 1090],
-  ],
-  [
-    "Fried Rice",
-    ["Chicken Fried Rice", 1290],
-    ["Egg Fried Rice", 990],
-    ["Vegetable Fried Rice", 1090],
-  ],
-  [
-    "Sandwiches",
-  ],
-  [
-    "Pasta",
-    ["Spicy Chicken Pasta", 1690],
-  ],
-  [
-    "French Fries",
-    ["French Fries", 590],
-    ["Chili Garlic Fries", 720],
-  ],
-  [
-    "Milkshakes",
-    ["Chocolate Milkshake", 790],
-    ["Vanilla Milkshake", 750],
-    ["Strawberry Milkshake", 780],
-  ],
-  [
-    "Juices",
-    ["Mango Juice", 580],
-    ["Lime Juice", 450],
-    ["Pineapple Juice", 550],
-  ],
-  [
-    "Soft Drinks",
-    ["Cola", 320],
-    ["Ginger Beer", 360],
-    ["Sparkling Water", 390],
-  ],
-  [
-    "Combo Meals",
-    ["Chicken Burger Combo", 1790],
-    ["Shawarma and Fries", 1590],
-    ["Kottu Lunch Combo", 1690],
-  ],
-  [
-    "Special Offers",
-    ["Chicken and Fries Deal", 1490],
-    ["Double Burger Deal", 2490],
-  ],
-];
 const slug = (value) =>
   value
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/-$/, "");
-const descriptions = {
-  "crispy-chicken-burger":
-    "Golden fried chicken, crisp slaw and a toasted brioche bun.",
-  "chicken-shawarma":
-    "Warm flatbread with spiced chicken, salad and garlic sauce.",
-  "chicken-kottu": "Chopped roti tossed with vegetables, spices and chicken.",
-  "chocolate-milkshake": "Chocolate blended with chilled milk and ice cream.",
-};
-const veggie =
-  /veggie|vegetable|margherita|falafel|toastie|tomato basil|fries|onion rings|garlic bread|brownie|sundae|pudding|shake|juice|cola|ginger beer|sparkling water/i;
-const popular = new Set([
-  "crispy-chicken-burger",
-  "chicken-shawarma",
-  "chicken-kottu",
-  "chocolate-milkshake",
-]);
 const photos = new Map(
   previewCatalog.flatMap(({ items }) =>
     items
@@ -112,47 +29,6 @@ function insert(table, columns, values) {
       .join(",") +
     ");"
   );
-}
-for (const [name, ...items] of catalog) {
-  const cat = slug(name);
-  food.push(insert("categories", ["id", "name"], [cat, name]));
-  for (const [item, price] of items) {
-    const id = slug(item);
-    food.push(
-      insert(
-        "products",
-        [
-          "id",
-          "category_id",
-          "sku",
-          "name",
-          "description",
-          "image",
-          "price",
-          "sale_price",
-          "minutes",
-          "bestseller",
-          "vegetarian",
-          "allergens",
-        ],
-        [
-          id,
-          cat,
-          "DEMO-" + id,
-          item,
-          descriptions[id] ||
-            "Prepared to order. Ask our team about ingredients.",
-          photoPath(id),
-          price * 100,
-          cat === "special-offers" ? (price - 200) * 100 : null,
-          ["soft-drinks", "juices", "milkshakes"].includes(cat) ? 5 : 12,
-          Number(popular.has(id)),
-          Number(veggie.test(item)),
-          id === "crispy-chicken-burger" ? "Wheat, egg, milk" : "",
-        ],
-      ),
-    );
-  }
 }
 for (let i = 1; i <= 20; i++) {
   const number = String(i).padStart(2, "0");
@@ -272,7 +148,4 @@ for (const id of photos.keys()) {
       " AND sku LIKE 'DEMO-%' AND image='';",
   );
 }
-// Sample prices for local ordering. Preserve any Full prices entered by staff.
-food.push(`UPDATE products SET full_price=min(100000000, price + max(1, price / 2))
-  WHERE retired=0 AND price>0 AND full_price IS NULL AND coalesce(sale_price, price)<100000000;`);
 executeLocal(food.join("\n"));
