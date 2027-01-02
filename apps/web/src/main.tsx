@@ -10,9 +10,15 @@ import {
 } from "react-router-dom";
 import {
   ChefHat,
+  ChevronRight,
+  FileText,
   House,
+  Info,
+  MapPin,
   Moon,
+  Phone,
   ReceiptText,
+  ShieldCheck,
   ShoppingBag,
   Sun,
   Utensils,
@@ -159,9 +165,9 @@ function App() {
       </main>
       {!internal && (
         <>
-          <footer>
+          <footer className="site-footer">
             <div className="shell footer-inner">
-              <div>
+              <div className="footer-brand">
                 <Link className="brand" to="/">
                   <img
                     className="brand-logo"
@@ -171,21 +177,24 @@ function App() {
                     height="62"
                   />
                 </Link>
-                <p><a href={cafePhoneLink}>{cafePhone}</a></p>
+                <a className="footer-phone" href={cafePhoneLink}>
+                  <Phone size={16} aria-hidden="true" /> {cafePhone}
+                </a>
               </div>
-              <nav aria-label="Footer">
-                <Link to="/about">About</Link>
-                <Link to="/contact">Contact</Link>
-                <Link to="/privacy">Privacy</Link>
-                <Link to="/terms">Terms</Link>
-                <Link to="/staff/login">
-                  <ChefHat size={16} /> Staff
+              <nav aria-label="Footer" className="footer-nav">
+                <Link to="/about"><Info size={17} aria-hidden="true" /> About</Link>
+                <Link to="/contact"><MapPin size={17} aria-hidden="true" /> Contact</Link>
+                <Link to="/privacy"><ShieldCheck size={17} aria-hidden="true" /> Privacy</Link>
+                <Link to="/terms"><FileText size={17} aria-hidden="true" /> Terms</Link>
+                <Link className="footer-staff" to="/staff/login">
+                  <ChefHat size={17} aria-hidden="true" /> Staff
+                  <ChevronRight className="footer-staff-arrow" size={16} aria-hidden="true" />
                 </Link>
               </nav>
             </div>
           </footer>
           <a className="mobile-whatsapp" href={whatsappLink()} aria-label="Chat on WhatsApp">
-            <img src="/images/whatsapp.svg" width="25" height="25" alt="" />
+            <img src="/images/whatsapp.svg" width="27" height="27" alt="" />
           </a>
           <nav aria-label="Mobile navigation" className="mobile-nav">
             <NavLink to="/" end>

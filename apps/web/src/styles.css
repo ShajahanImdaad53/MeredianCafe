@@ -198,8 +198,7 @@ img {
   height: 36px;
   border-radius: 10px;
 }
-.top nav,
-footer nav {
+.top nav {
   display: flex;
   gap: 1.3rem;
   align-items: center;
@@ -901,20 +900,55 @@ footer nav {
     opacity: 0.45;
   }
 }
-footer {
-  background: #121212;
+.site-footer {
+  border-top: 1px solid #a3693c60;
+  background: radial-gradient(ellipse at top left, #41291f, transparent 72%), #1b1412;
   color: #fff8ef;
-  padding: 2rem 0;
+  padding: clamp(1.5rem, 4vw, 3rem) 0;
 }
-footer p {
-  margin: 0.4rem 0;
-  color: #e5cbb2;
-  font-size: 0.9rem;
-}
-footer nav a {
-  display: inline-flex;
-  gap: 0.35rem;
+.footer-brand {
+  display: flex;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 0.8rem 1.3rem;
+}
+.footer-phone,
+.footer-nav a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 44px;
+  border-radius: 0.8rem;
+  padding: 0.5rem 0.8rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+.footer-phone {
+  border: 1px solid #d6a97660;
+  color: #ffdea9;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.footer-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+.footer-nav a {
+  border: 1px solid #e1bd942e;
+  background: #ffebd109;
+}
+.footer-nav a:hover,
+.footer-phone:hover {
+  border-color: #ffc879;
+  text-decoration: none;
+}
+.footer-nav svg {
+  flex: none;
+  color: #f3bd7b;
+}
+.footer-staff-arrow {
+  display: none;
 }
 .mobile-nav,
 .mobile-whatsapp {
@@ -1193,23 +1227,43 @@ td {
     bottom: calc(var(--mobile-dock-bottom) + var(--mobile-dock-height) + 0.75rem);
     right: var(--mobile-dock-right);
     z-index: 3;
-    width: 3.35rem;
-    height: 3.35rem;
-    border: 1px solid #ffffff38;
+    width: 3.5rem;
+    height: 3.5rem;
+    border: 1px solid #bafbd16b;
     border-radius: 50%;
     color: #fff;
-    background: #087f47;
-    box-shadow: 0 6px 18px #07190b51;
+    background: linear-gradient(155deg, #148952, #07613b);
+    box-shadow: inset 0 1px 0 #ffffff42, 0 0 0 4px #12935b25, 0 8px 25px #09291c70;
+    transition: transform 150ms ease, box-shadow 150ms ease;
   }
   .mobile-whatsapp:hover {
-    background: #076c3d;
+    box-shadow: inset 0 1px 0 #ffffff42, 0 0 0 5px #12935b35, 0 8px 25px #09291c70;
   }
-  footer {
-    padding-bottom: calc(var(--mobile-dock-bottom) + var(--mobile-dock-height) + 4.5rem);
+  .mobile-whatsapp:active {
+    transform: scale(0.94);
+  }
+  .site-footer {
+    padding-bottom: calc(var(--mobile-dock-bottom) + var(--mobile-dock-height) + 5rem);
   }
   .footer-inner {
-    align-items: start;
+    align-items: stretch;
     flex-direction: column;
+    gap: 1.25rem;
+  }
+  .footer-brand {
+    justify-content: space-between;
+    gap: 0.7rem;
+  }
+  .footer-nav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .footer-staff {
+    grid-column: 1 / -1;
+  }
+  .footer-staff-arrow {
+    display: block;
+    margin-left: auto;
   }
   .admin-layout aside nav {
     display: none;

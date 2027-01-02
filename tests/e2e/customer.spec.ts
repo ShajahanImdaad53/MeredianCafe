@@ -10,6 +10,12 @@ test("shows an icon-only WhatsApp shortcut above the mobile navigation", async (
   await page.goto("/");
   const shortcut = page.getByRole("link", { name: "Chat on WhatsApp" });
   const navigation = page.getByRole("navigation", { name: "Mobile navigation" });
+  const footer = page.getByRole("contentinfo");
+  const footerLinks = footer.getByRole("navigation", { name: "Footer" });
+  for (const label of ["About", "Contact", "Privacy", "Terms", "Staff"]) {
+    await expect(footerLinks.getByRole("link", { name: label, exact: true })).toBeVisible();
+  }
+  await expect(footer.getByRole("link", { name: "077 911 9797" })).toHaveAttribute("href", "tel:+94779119797");
   await expect(shortcut).toBeVisible();
   await expect(shortcut).toHaveText("");
   await expect(shortcut.locator("img")).not.toHaveJSProperty("naturalWidth", 0);
