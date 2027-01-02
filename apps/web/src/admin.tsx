@@ -42,6 +42,7 @@ const sections = [
   "settings",
   "audit-logs",
 ];
+const productPrices = ["price", "sale_price", "full_price"];
 const forms: Record<string, Field[]> = {
   categories: [
     ["name", "text", ""],
@@ -55,6 +56,7 @@ const forms: Record<string, Field[]> = {
     ["image", "text", ""],
     ["price", "number", 0],
     ["sale_price", "nullable", null],
+    ["full_price", "nullable", null],
     ["minutes", "number", 10],
     ["available", "boolean", 1],
     ["bestseller", "boolean", 0],
@@ -127,7 +129,7 @@ function FieldInput({
   const [name, kind, fallback] = field;
   const value = row[name] ?? fallback ?? "";
   const label =
-    title(name.replaceAll("_", " ")) +
+    (rupees && name === "price" ? "Normal price" : title(name.replaceAll("_", " "))) +
     (rupees
       ? " (LKR)"
       : ["price", "sale_price", "cost"].includes(name)
@@ -229,7 +231,7 @@ function Management({ section }: { section: string }) {
     for (const [key, type] of fields) {
       const value = form.get(key);
       if (type === "password" && !value) continue;
-      if (section === "products" && (key === "price" || key === "sale_price")) {
+      if (products && productPrices.includes(key)) {
         payload[key] = value === "" ? null : Math.round(Number(value) * 100);
         continue;
       }
@@ -239,11 +241,7 @@ function Management({ section }: { section: string }) {
           : type === "number"
             ? Number(value)
             : type === "nullable"
-              ? value
-                ? key === "sale_price"
-                  ? Number(value)
-                  : value
-                : null
+              ? value || null
               : value;
     }
     if (settings) {
@@ -364,10 +362,7 @@ function Management({ section }: { section: string }) {
               key={field[0]}
               field={field}
               row={row}
-              rupees={
-                section === "products" &&
-                ["price", "sale_price"].includes(field[0])
-              }
+              rupees={products && productPrices.includes(field[0])}
             />
           ))}
           <div className="inline">
@@ -397,8 +392,9 @@ function Management({ section }: { section: string }) {
                 {section === "products" ? (
                   <>
                     <th>Photo</th>
-                    <th>Price</th>
+                    <th>Normal price</th>
                     <th>Sale price</th>
+                    <th>Full price</th>
                     <th>Availability</th>
                   </>
                 ) : (
@@ -432,6 +428,7 @@ function Management({ section }: { section: string }) {
                       </td>
                       <td>{currency(Number(r.price))}</td>
                       <td>{r.sale_price == null ? "—" : currency(Number(r.sale_price))}</td>
+                      <td>{r.full_price == null ? "—" : currency(Number(r.full_price))}</td>
                       <td>
                         {Number(r.available) === 1
                           ? "Available"

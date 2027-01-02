@@ -95,6 +95,7 @@ export type Product = {
   name: string;
   price: number;
   sale_price: number | null;
+  full_price: number | null;
   description: string;
   image: string;
   minutes: number;
@@ -121,8 +122,11 @@ export type Menu = {
   settings: { details: string; tax_bps: number; service_bps: number };
   reviews: { stars: number; comment: string; sample: number }[];
 };
+export const portionNames = { normal: "Normal", full: "Full" } as const;
+export type PortionSize = keyof typeof portionNames;
 export type CartLine = {
   productId: string;
+  size?: PortionSize;
   quantity: number;
   options: string[];
   notes: string;

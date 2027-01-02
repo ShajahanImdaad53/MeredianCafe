@@ -5,26 +5,13 @@ const catalog = [
   [
     "Burgers",
     ["Crispy Chicken Burger", 1190],
-    ["Double Cheese Burger", 1490],
-    ["Spicy Chicken Burger", 1290],
-    ["Veggie Burger", 990],
-  ],
-  [
-    "Pizza",
-    ["Chicken Pizza", 2390],
-    ["Margherita Pizza", 1990],
-    ["Spicy BBQ Pizza", 2490],
   ],
   [
     "Shawarma",
     ["Chicken Shawarma", 1090],
-    ["Spicy Shawarma", 1190],
-    ["Falafel Shawarma", 890],
   ],
   [
     "Fried Chicken",
-    ["Fried Chicken", 890],
-    ["Hot Chicken Wings", 1290],
     ["Crispy Chicken Bucket", 2990],
   ],
   [
@@ -41,33 +28,15 @@ const catalog = [
   ],
   [
     "Sandwiches",
-    ["Grilled Chicken Sandwich", 995],
-    ["Cheese Toastie", 745],
-    ["Tuna Sandwich", 1090],
   ],
   [
     "Pasta",
-    ["Chicken Alfredo", 1590],
-    ["Tomato Basil Pasta", 1290],
     ["Spicy Chicken Pasta", 1690],
   ],
   [
     "French Fries",
     ["French Fries", 590],
-    ["Loaded Cheese Fries", 890],
     ["Chili Garlic Fries", 720],
-  ],
-  [
-    "Snacks",
-    ["Chicken Samosas", 490],
-    ["Onion Rings", 620],
-    ["Garlic Bread", 590],
-  ],
-  [
-    "Desserts",
-    ["Chocolate Brownie", 690],
-    ["Vanilla Sundae", 650],
-    ["Caramel Pudding", 575],
   ],
   [
     "Milkshakes",
@@ -95,7 +64,6 @@ const catalog = [
   ],
   [
     "Special Offers",
-    ["Weekend Pizza Deal", 2590],
     ["Chicken and Fries Deal", 1490],
     ["Double Burger Deal", 2490],
   ],
@@ -108,11 +76,9 @@ const slug = (value) =>
 const descriptions = {
   "crispy-chicken-burger":
     "Golden fried chicken, crisp slaw and a toasted brioche bun.",
-  "double-cheese-burger": "Two grilled patties, melted cheese and house sauce.",
   "chicken-shawarma":
     "Warm flatbread with spiced chicken, salad and garlic sauce.",
   "chicken-kottu": "Chopped roti tossed with vegetables, spices and chicken.",
-  "chicken-pizza": "Oven-baked pizza with seasoned chicken and mozzarella.",
   "chocolate-milkshake": "Chocolate blended with chilled milk and ice cream.",
 };
 const veggie =
@@ -121,20 +87,17 @@ const popular = new Set([
   "crispy-chicken-burger",
   "chicken-shawarma",
   "chicken-kottu",
-  "chicken-pizza",
   "chocolate-milkshake",
-  "double-cheese-burger",
 ]);
 const photos = new Map(
   previewCatalog.flatMap(({ items }) =>
     items
       .filter(({ image }) => image)
-      .map(({ name, image }) => [slug(name), image]),
+      .map(({ id, name, image }) => [id ?? slug(name), image]),
   ),
 );
 const photoPath = (id) => photos.get(id) ?? "";
 const food = [];
-let sku = 0;
 function insert(table, columns, values) {
   return (
     "INSERT OR IGNORE INTO " +
@@ -175,18 +138,14 @@ for (const [name, ...items] of catalog) {
         [
           id,
           cat,
-          "DEMO-" + ++sku,
+          "DEMO-" + id,
           item,
           descriptions[id] ||
             "Prepared to order. Ask our team about ingredients.",
           photoPath(id),
           price * 100,
           cat === "special-offers" ? (price - 200) * 100 : null,
-          cat === "pizza"
-            ? 22
-            : ["soft-drinks", "juices", "milkshakes"].includes(cat)
-              ? 5
-              : 12,
+          ["soft-drinks", "juices", "milkshakes"].includes(cat) ? 5 : 12,
           Number(popular.has(id)),
           Number(veggie.test(item)),
           id === "crispy-chicken-burger" ? "Wheat, egg, milk" : "",
@@ -313,4 +272,7 @@ for (const id of photos.keys()) {
       " AND sku LIKE 'DEMO-%' AND image='';",
   );
 }
+// Sample prices for local ordering. Preserve any Full prices entered by staff.
+food.push(`UPDATE products SET full_price=min(100000000, price + max(1, price / 2))
+  WHERE retired=0 AND price>0 AND full_price IS NULL AND coalesce(sale_price, price)<100000000;`);
 executeLocal(food.join("\n"));

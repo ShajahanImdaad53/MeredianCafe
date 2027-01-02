@@ -40,6 +40,7 @@ import {
   api,
   currency,
   date,
+  portionNames,
   saved,
   stages,
   title,
@@ -49,6 +50,7 @@ import {
   type Guest,
   type Menu,
   type Order,
+  type PortionSize,
   type Product,
 } from "./data";
 export type Shop = {
@@ -150,7 +152,7 @@ function Home({ shop }: { shop: Shop }) {
         <HomeFeature
           products={[
             ...liveProducts.map((product) => translated(product, shop.lang)),
-            ...previewProducts.filter(({ id }) => !liveIds.has(id)),
+            ...previewProducts.filter(({ id, image }) => image && !liveIds.has(id)),
           ]}
         />
       </section>
@@ -538,7 +540,7 @@ function MenuPage({ shop, offers = false }: { shop: Shop; offers?: boolean }) {
 export function moneyLine(menu: Menu | null, item: CartLine) {
   const p = menu?.products.find((x) => x.id === item.productId);
   return (
-    ((p?.sale_price ?? p?.price ?? 0) +
+    ((item.size === "full" ? p?.full_price ?? 0 : p?.sale_price ?? p?.price ?? 0) +
       (menu?.options
         .filter((x) => item.options.includes(x.id))
         .reduce((sum, x) => sum + x.price, 0) ?? 0)) *
@@ -555,15 +557,16 @@ function ProductPage({ shop }: { shop: Shop }) {
 
   const [query] = useSearchParams();
   const edit = query.has("edit") ? Number(query.get("edit")) : -1;
-  const current = shop.cart[edit];
+  const current = shop.cart[edit]?.productId === productId ? shop.cart[edit] : undefined;
   const navigate = useNavigate();
+  const [size, setSize] = useState<PortionSize>(current?.size ?? "normal");
   const [options, setOptions] = useState<string[]>(current?.options ?? []);
   const [quantity, setQuantity] = useState(current?.quantity ?? 1);
   const [notes, setNotes] = useState(current?.notes ?? "");
   const availabilityDialog = useRef<HTMLDialogElement>(null);
   const orderDialog = useRef<HTMLDialogElement>(null);
   const product = shop.menu?.products.find((x) => x.id === productId && isCustomerDish(x));
-  if (productId && ((!shop.menu && shop.loadError) || (shop.menu && !product && query.has("preview"))))
+  if (productId && ((!shop.menu && shop.loadError) || (shop.menu && !product && previewProducts.some(({ id }) => id === productId))))
     return <PreviewDish id={productId} />;
   if (!product)
     return (
@@ -578,7 +581,10 @@ function ProductPage({ shop }: { shop: Shop }) {
       </section>
     );
   const p = translated(product, shop.lang);
-  const line = { productId: p.id, quantity, options, notes };
+  const line = { productId: p.id, size, quantity, options, notes };
+  const normalPrice = p.sale_price ?? p.price;
+  const portionPrice = size === "full" ? p.full_price : normalPrice;
+  const canOrder = Boolean(p.in_stock) && portionPrice != null;
   const available =
     shop.menu?.options.filter((x) => x.product_id === p.id) || [];
   function toggle(id: string, group: string) {
@@ -611,7 +617,7 @@ function ProductPage({ shop }: { shop: Shop }) {
           <h1 className="product-title">{p.name}</h1>
           <div className="product-summary">
             <strong className="product-price">
-              {currency(p.sale_price ?? p.price)}
+              {portionPrice == null ? "Unavailable" : currency(portionPrice)}
             </strong>
             <button
               type="button"
@@ -633,7 +639,7 @@ function ProductPage({ shop }: { shop: Shop }) {
             className="form"
             onSubmit={(e) => {
               e.preventDefault();
-              if (!p.in_stock) return;
+              if (!canOrder) return;
               shop.setCart((old) =>
                 current?.productId === p.id
                   ? old.map((x, i) => (i === edit ? line : x))
@@ -642,6 +648,26 @@ function ProductPage({ shop }: { shop: Shop }) {
               navigate("/cart");
             }}
           >
+            <fieldset>
+              <legend>Portion size</legend>
+              <div className="inline">
+                {([
+                  ["normal", normalPrice],
+                  ["full", p.full_price],
+                ] as const).map(([value, price]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    className={size === value ? "button" : "button secondary"}
+                    aria-pressed={size === value}
+                    disabled={price == null}
+                    onClick={() => setSize(value)}
+                  >
+                    {portionNames[value]} · {price == null ? "Unavailable" : currency(price)}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
             {available.length > 0 && (
               <fieldset>
                 <legend>Customize your dish</legend>
@@ -677,24 +703,17 @@ function ProductPage({ shop }: { shop: Shop }) {
               />
             </label>
             <div className="inline product-actions">
-              <button className="button" disabled={!p.in_stock}>
-                {p.in_stock
+              <button className="button" disabled={!canOrder}>
+                {canOrder
                   ? (edit >= 0 ? "Save changes" : "Add to cart") +
                     " · " +
-                    currency(
-                      moneyLine(shop.menu, {
-                        productId: p.id,
-                        quantity,
-                        options,
-                        notes,
-                      }),
-                    )
+                    currency(moneyLine(shop.menu, line))
                   : "Add to cart"}
               </button>
               <button
                 type="button"
                 className="button whatsapp-buy"
-                disabled={!p.in_stock || !shop.online}
+                disabled={!canOrder || !shop.online}
                 onClick={(event) => {
                   if (event.currentTarget.form?.reportValidity())
                     orderDialog.current?.showModal();
@@ -726,9 +745,9 @@ function ProductPage({ shop }: { shop: Shop }) {
       <WhatsAppOrder
         dialog={orderDialog}
         item={line}
-        name={p.name}
+        name={p.name + " (" + portionNames[size] + ")"}
         options={available}
-        available={Boolean(p.in_stock) && shop.online}
+        available={canOrder && shop.online}
       />
       {suggested.data?.length ? (
         <>
@@ -762,6 +781,11 @@ function Cart({ shop }: { shop: Shop }) {
         </motion.div>
       </section>
     );
+  const hasUnavailablePortion = shop.cart.some(
+    (line) => line.size === "full" && shop.menu?.products.find(
+      (product) => product.id === line.productId,
+    )?.full_price == null,
+  );
   return (
     <section className="shell section narrow">
       <h1>{shop.copy.cart}</h1>
@@ -772,6 +796,7 @@ function Cart({ shop }: { shop: Shop }) {
             <div>
               <h3>
                 {product ? translated(product, shop.lang).name : x.productId}
+                {" (" + portionNames[x.size ?? "normal"] + ")"}
               </h3>
               <p>
                 {shop.menu?.options
@@ -784,7 +809,11 @@ function Cart({ shop }: { shop: Shop }) {
               </Link>
             </div>
             <div>
-              <strong>{currency(moneyLine(shop.menu, x))}</strong>
+              <strong>
+                {x.size === "full" && product?.full_price == null
+                  ? "Full portion unavailable"
+                  : currency(moneyLine(shop.menu, x))}
+              </strong>
               <label>
                 Quantity
                 <input
@@ -818,15 +847,21 @@ function Cart({ shop }: { shop: Shop }) {
         );
       })}
       <div className="panel">
-        <h3>
-          Subtotal{" "}
-          {currency(
-            shop.cart.reduce((sum, x) => sum + moneyLine(shop.menu, x), 0),
-          )}
-        </h3>
-        <Link className="button" to="/checkout">
-          Go to checkout
-        </Link>
+        {hasUnavailablePortion ? (
+          <p role="status">Edit or remove unavailable Full portions to continue.</p>
+        ) : (
+          <>
+            <h3>
+              Subtotal{" "}
+              {currency(
+                shop.cart.reduce((sum, x) => sum + moneyLine(shop.menu, x), 0),
+              )}
+            </h3>
+            <Link className="button" to="/checkout">
+              Go to checkout
+            </Link>
+          </>
+        )}
       </div>
     </section>
   );

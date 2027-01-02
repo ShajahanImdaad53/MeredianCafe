@@ -7,6 +7,7 @@ const catalog: {
   id: string;
   name: string;
   items: {
+    id?: string;
     name: string;
     image?: string;
     description?: string;
@@ -17,22 +18,32 @@ const catalog: {
 
 const dishId = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
 
-export function isCustomerDish(dish: { category_id: string; id: string }) {
-  return dish.category_id !== "pizza" && dish.id !== "weekend-pizza-deal";
+const retiredDishes = new Set([
+  "weekend-pizza-deal", "double-cheese-burger", "spicy-chicken-burger",
+  "veggie-burger", "spicy-shawarma", "falafel-shawarma", "fried-chicken",
+  "hot-chicken-wings", "grilled-chicken-sandwich", "cheese-toastie",
+  "tuna-sandwich", "chicken-alfredo", "tomato-basil-pasta", "loaded-cheese-fries",
+  "chicken-samosas", "onion-rings", "garlic-bread", "vanilla-sundae",
+  "caramel-pudding",
+]);
+
+export function isCustomerDish(dish: { category_id: string; id: string; name: string }) {
+  return dish.category_id !== "pizza" &&
+    !dish.name.toLowerCase().includes("pizza") &&
+    !retiredDishes.has(dish.id);
 }
 
 export const previewProducts = catalog
   .flatMap(({ id, items }) =>
-    items.map((item) => ({ ...item, id: dishId(item.name), category_id: id })),
-  )
-  .filter(isCustomerDish);
+    items.map((item) => ({ ...item, id: item.id ?? dishId(item.name), category_id: id })),
+  );
 
 export function PreviewProductGrid({ items }: { items: typeof previewProducts }) {
   return (
     <div className="food-grid">
       {items.map((item) => (
         <Link className="food-card" key={item.id} to={`/product/${item.id}?preview=1`}>
-          <DishPhoto dish={item} alt="" loading="lazy" />
+          {item.image && <DishPhoto dish={item} alt="" loading="lazy" />}
           <div className="food-info">
             <h3>{item.name}</h3>
             {item.description && <p>{item.description}</p>}
@@ -55,19 +66,19 @@ export function PreviewDish({ id }: { id: string }) {
       <Link to="/menu?view=all">Back to menu</Link>
       {item ? (
         <div className="product-layout">
-          <div>
+          {item.image && <div>
             <DishPhoto
               className="product-image"
               dish={item}
               alt={item.name}
             />
             <ProductPhotos id={id} />
-          </div>
+          </div>}
           <div>
             <h1 className="product-title">{item.name}</h1>
             {item.description && <p>{item.description}</p>}
             <p role="status">
-              Sample menu. Live price and availability are unknown.
+              Ask the cafe for current prices and availability.
             </p>
             <a
               className="button whatsapp-buy"
@@ -96,7 +107,6 @@ export function MenuPreview({
   const [search, setSearch] = useState("");
   const query = search.trim().toLowerCase();
   const groups = catalog
-    .filter(({ id }) => id !== "pizza")
     .filter(({ id }) =>
       offers
         ? ["combo-meals", "special-offers"].includes(id)
@@ -139,7 +149,7 @@ export function MenuPreview({
       </nav>
       {!offers && !popular && (
         <nav className="chips" aria-label="Menu categories">
-          {catalog.filter(({ id }) => id !== "pizza").map(({ id, name }) => (
+          {catalog.map(({ id, name }) => (
             <Link
               key={id}
               to={`/menu/${id}`}

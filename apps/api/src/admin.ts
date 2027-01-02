@@ -48,6 +48,7 @@ const collections = {
         image: imagePath,
         price: money,
         sale_price: money.nullable(),
+        full_price: money.nullable().optional(),
         minutes: z.number().int().min(1).max(180),
         available: bit,
         bestseller: bit,
@@ -71,7 +72,10 @@ const collections = {
             }
           }),
       })
-      .refine((p) => p.sale_price === null || p.sale_price <= p.price),
+      .refine((p) => p.sale_price === null || p.sale_price <= p.price)
+      .refine((p) => p.full_price !== (p.sale_price ?? p.price), {
+        message: "Full and Normal prices must be different.",
+      }),
   },
   modifiers: {
     table: "customization_options",
@@ -120,7 +124,8 @@ for (const [path, config] of Object.entries(collections)) {
     c.json(
       await rows(
         c,
-        "SELECT * FROM " + config.table + " ORDER BY rowid DESC" +
+        "SELECT * FROM " + config.table +
+          (path === "products" ? " WHERE retired=0" : "") + " ORDER BY rowid DESC" +
           (path === "products" ? "" : " LIMIT 500"),
       ),
     ),

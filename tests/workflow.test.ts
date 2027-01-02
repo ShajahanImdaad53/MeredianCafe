@@ -132,11 +132,35 @@ it("publishes an admin's replacement photo, prices and availability to the live 
 
   const { data: products } = await owner("/admin/products");
   const burger = products.find((product: { id: string }) => product.id === "burger");
-  const changes = { image: path, price: 115050, sale_price: 110000, available: 0 };
+  const changes = { image: path, price: 115050, sale_price: 110000, full_price: 165000, available: 0 };
   expect((await owner("/admin/products/burger", { ...burger, ...changes }, { method: "PUT" })).status).toBe(200);
   expect((await guest("/menu")).data.products).toContainEqual(
     expect.objectContaining({ id: "burger", ...changes, in_stock: 0 }),
   );
+});
+
+it("prices each portion on the Worker and snapshots the chosen size", async () => {
+  const guest = browser();
+  const normal = { productId: "burger", size: "normal", quantity: 1, options: [], notes: "" };
+  const full = { ...normal, size: "full", quantity: 2, options: ["cheese"] };
+  const payload = {
+    key: crypto.randomUUID(),
+    mode: "takeaway",
+    method: "counter",
+    coupon: "",
+    notes: "",
+    items: [normal, full],
+  };
+  expect((await guest("/checkout/quote", payload)).status).toBe(409);
+  db.exec("UPDATE products SET sale_price=90000, full_price=150000 WHERE id='burger'");
+  const quote = await guest("/checkout/quote", payload);
+  expect(quote.data.lines).toEqual([90000, 160000]);
+  expect(quote.data.subtotal).toBe(410000);
+  expect((await guest("/orders", payload)).status).toBe(201);
+  expect(db.prepare("SELECT name, price FROM order_items ORDER BY price").all()).toEqual([
+    { name: "Chicken Burger (Normal)", price: 90000 },
+    { name: "Chicken Burger (Full)", price: 160000 },
+  ]);
 });
 
 it("reports the Worker unavailable when restaurant settings are missing", async () => {
@@ -150,6 +174,27 @@ it("reports the Worker unavailable when restaurant settings are missing", async 
     status: 503,
     data: { status: "unavailable" },
   });
+});
+
+it("hides retired products and rejects orders for retired or unpriced dishes", async () => {
+  const guest = browser();
+  db.exec("UPDATE products SET retired=1 WHERE id='burger'");
+  const { data: menu } = await guest("/menu");
+  expect(menu.products.map((product: { id: string }) => product.id))
+    .not.toEqual(expect.arrayContaining(["burger"]));
+  for (const productId of ["burger", "chicken-noodles"]) {
+    const quote = await guest("/checkout/quote", {
+      key: crypto.randomUUID(),
+      mode: "takeaway",
+      method: "counter",
+      coupon: "",
+      notes: "",
+      items: [{ productId, quantity: 1, options: [], notes: "" }],
+    });
+    expect(quote.status).toBe(409);
+  }
+  expect(db.prepare("SELECT name, available FROM products WHERE id='chicken-noodles'").get())
+    .toEqual({ name: "Chicken Noodles", available: 0 });
 });
 
 it("creates staff sessions only for Firebase UIDs linked to active staff", async () => {

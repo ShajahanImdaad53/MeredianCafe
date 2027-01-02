@@ -8,40 +8,6 @@
         "description": "Golden fried chicken, crisp slaw and a toasted brioche bun.",
         "image": "/images/food/crispy-burger.webp",
         "popular": true
-      },
-      {
-        "name": "Double Cheese Burger",
-        "description": "Two grilled patties, melted cheese and house sauce.",
-        "popular": true,
-        "image": "/images/food/double-cheese-burger.webp"
-      },
-      {
-        "name": "Spicy Chicken Burger",
-        "image": "/images/food/spicy-chicken-burger.webp"
-      },
-      {
-        "name": "Veggie Burger",
-        "image": "/images/food/veggie-burger.webp"
-      }
-    ]
-  },
-  {
-    "id": "pizza",
-    "name": "Pizza",
-    "items": [
-      {
-        "name": "Chicken Pizza",
-        "description": "Oven-baked pizza with seasoned chicken and mozzarella.",
-        "image": "/images/food/chicken-pizza.webp",
-        "popular": true
-      },
-      {
-        "name": "Margherita Pizza",
-        "image": "/images/food/margherita-pizza.webp"
-      },
-      {
-        "name": "Spicy BBQ Pizza",
-        "image": "/images/food/spicy-bbq-pizza.webp"
       }
     ]
   },
@@ -54,14 +20,6 @@
         "description": "Warm flatbread with spiced chicken, salad and garlic sauce.",
         "image": "/images/food/chicken-shawarma.webp",
         "popular": true
-      },
-      {
-        "name": "Spicy Shawarma",
-        "image": "/images/food/spicy-shawarma.webp"
-      },
-      {
-        "name": "Falafel Shawarma",
-        "image": "/images/food/falafel-shawarma.webp"
       }
     ]
   },
@@ -69,14 +27,6 @@
     "id": "fried-chicken",
     "name": "Fried Chicken",
     "items": [
-      {
-        "name": "Fried Chicken",
-        "image": "/images/food/fried-chicken.webp"
-      },
-      {
-        "name": "Hot Chicken Wings",
-        "image": "/images/food/hot-chicken-wings.webp"
-      },
       {
         "name": "Crispy Chicken Bucket",
         "image": "/images/food/crispy-chicken-bucket.webp"
@@ -96,6 +46,9 @@
       {
         "name": "Crispy Wings",
         "image": "/images/covers/crispy-wings-cafe.webp"
+      },
+      {
+        "name": "BBQ Quarter"
       }
     ]
   },
@@ -169,18 +122,6 @@
         "name": "Naan Chicken",
         "image": "/images/food/naan-chicken.webp",
         "featured": true
-      },
-      {
-        "name": "Grilled Chicken Sandwich",
-        "image": "/images/food/grilled-chicken-sandwich.webp"
-      },
-      {
-        "name": "Cheese Toastie",
-        "image": "/images/food/cheese-toastie.webp"
-      },
-      {
-        "name": "Tuna Sandwich",
-        "image": "/images/food/tuna-sandwich.webp"
       }
     ]
   },
@@ -189,16 +130,20 @@
     "name": "Pasta",
     "items": [
       {
-        "name": "Chicken Alfredo",
-        "image": "/images/food/chicken-alfredo.webp"
-      },
-      {
-        "name": "Tomato Basil Pasta",
-        "image": "/images/food/tomato-basil-pasta.webp"
+        "name": "Chicken Pasta"
       },
       {
         "name": "Spicy Chicken Pasta",
         "image": "/images/food/spicy-chicken-pasta.webp"
+      }
+    ]
+  },
+  {
+    "id": "noodles",
+    "name": "Noodles",
+    "items": [
+      {
+        "name": "Chicken Noodles"
       }
     ]
   },
@@ -211,30 +156,8 @@
         "image": "/images/food/french-fries-cafe.webp"
       },
       {
-        "name": "Loaded Cheese Fries",
-        "image": "/images/food/loaded-cheese-fries.webp"
-      },
-      {
         "name": "Chili Garlic Fries",
         "image": "/images/food/chili-garlic-fries.webp"
-      }
-    ]
-  },
-  {
-    "id": "snacks",
-    "name": "Snacks",
-    "items": [
-      {
-        "name": "Chicken Samosas",
-        "image": "/images/food/chicken-samosas.webp"
-      },
-      {
-        "name": "Onion Rings",
-        "image": "/images/food/onion-rings.webp"
-      },
-      {
-        "name": "Garlic Bread",
-        "image": "/images/food/garlic-bread.webp"
       }
     ]
   },
@@ -243,16 +166,21 @@
     "name": "Desserts",
     "items": [
       {
-        "name": "Chocolate Brownie",
-        "image": "/images/food/chocolate-brownie.webp"
+        "name": "Brownie",
+        "image": "/images/food/chocolate-brownie.webp",
+        "id": "chocolate-brownie"
       },
       {
-        "name": "Vanilla Sundae",
-        "image": "/images/food/vanilla-sundae.webp"
+        "name": "Dream Cake"
       },
       {
-        "name": "Caramel Pudding",
-        "image": "/images/food/caramel-pudding.webp"
+        "name": "Brownie Bites"
+      },
+      {
+        "name": "Red Velvet Cake"
+      },
+      {
+        "name": "Wattilappam"
       }
     ]
   },
@@ -334,10 +262,6 @@
     "id": "special-offers",
     "name": "Special Offers",
     "items": [
-      {
-        "name": "Weekend Pizza Deal",
-        "image": "/images/food/weekend-pizza-deal.webp"
-      },
       {
         "name": "Chicken and Fries Deal",
         "image": "/images/food/chicken-and-fries-deal.webp"
